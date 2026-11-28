@@ -8,44 +8,71 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            lab: {
+              bg: '#f4f7f9',
+              card: '#ffffff',
+              ink: '#0f172a',
+              muted: '#475569',
+              accent: '#0d9488',
+              accentDark: '#0f766e',
+              border: '#e2e8f0',
+            }
+          }
+        }
+      }
+    };
+  </script>
   <style>
-    body {
-      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    * {
+      box-sizing: border-box;
     }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f4f7f9;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    /* Custom range input styling for precision feel */
     input[type="range"].lab-slider {
       -webkit-appearance: none;
       appearance: none;
-      height: 10px;
+      height: 8px;
       border-radius: 9999px;
       background: #e2e8f0;
       outline: none;
-      touch-action: manipulation;
     }
     input[type="range"].lab-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 24px;
-      height: 24px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
       background: #0d9488;
       border: 3px solid #ffffff;
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
       cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type="range"].lab-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.08);
+      background: #0f766e;
     }
     input[type="range"].lab-slider::-moz-range-thumb {
-      width: 24px;
-      height: 24px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
       background: #0d9488;
       border: 3px solid #ffffff;
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
       cursor: pointer;
-    }
-    /* Accessible keyboard focus indicators across interactive controls */
-    button:focus-visible,
-    input[type="range"]:focus-visible {
-      outline: 3px solid #0f766e;
-      outline-offset: 2px;
     }
     /* Subtle microscope bezel texture */
     .ocular-housing {
@@ -53,39 +80,44 @@
     }
   </style>
 </head>
-<body id="app-body" class="bg-slate-100 text-slate-900 min-h-screen antialiased overflow-x-hidden transition-colors duration-300">
-  <!-- Top Navigation / Header Bar -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-xs shrink-0" aria-hidden="true">
-          <!-- Microscope icon -->
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-3 0v4m-2 0h4l1 5H9l1-5zm-3 9h10m-8 0v3a4 4 0 004 4h2a4 4 0 004-4v-1M5 21h14" />
+        <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <!-- Microscope Icon SVG -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-3 0v4m-4 4h8l1 5H7l1-5zm4 5v5m-5 0h10" />
+            <circle cx="12" cy="9" r="2" />
           </svg>
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
-            Ocular Setting Simulator
-          </h1>
-          <p class="text-xs text-slate-600">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
+              Ocular Setting Simulator
+            </h1>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500">
             Interactive visual guide to eye shades, interpupillary distance, and diopter alignment
           </p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 flex-wrap">
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
         <button
-          id="randomize-btn"
+          id="btn-randomize"
           type="button"
-          class="min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 transition cursor-pointer"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 active:scale-[0.99] transition cursor-pointer"
         >
           Randomize Misalignment
         </button>
         <button
-          id="reset-optimal-btn"
+          id="btn-reset"
           type="button"
-          class="min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition cursor-pointer"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 active:scale-[0.99] transition cursor-pointer"
         >
           Reset Optimal
         </button>
@@ -93,57 +125,49 @@
     </div>
   </header>
 
-  <!-- Main Content -->
-  <main class="max-w-7xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6">
-    <div id="main-workspace-card" class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start rounded-3xl p-1 sm:p-2 transition-all duration-300 border-2 border-transparent">
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
       <!-- LEFT / PRIMARY COLUMN: Physical Head & Focus Above Live Cell View -->
-      <section aria-label="Microscope Hardware and Eyepiece Views" class="lg:col-span-6 space-y-4 lg:sticky lg:top-20">
+      <section class="lg:col-span-6 space-y-4 lg:sticky lg:top-20">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
 
           <!-- TOP: Physical Ocular Head & Focus Knob Diagram -->
-          <div class="px-3.5 sm:px-4 py-3 bg-slate-900 border-b border-slate-800">
+          <div class="px-4 py-3.5 bg-slate-900 border-b border-slate-800">
             <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
               <span class="text-xs font-bold uppercase tracking-wider text-slate-300">
                 Physical Binocular Head &amp; Focus Knobs
               </span>
-              <span id="physical-readout" class="text-xs font-medium text-teal-300">
+              <span id="physical-readout" class="text-[11px] font-medium text-teal-300">
                 Shades: Outward (Up) • IPD: 63.0 mm • Diopter: 0.00 D
               </span>
             </div>
             <div class="rounded-xl overflow-hidden bg-slate-950 border border-slate-800">
-              <canvas
-                id="physical-head-canvas"
-                role="img"
-                aria-label="Diagram of physical binocular ocular head, eye shades, interpupillary distance, left diopter ring, and focus knobs"
-                class="w-full h-36 sm:h-48 block"
-              ></canvas>
+              <canvas id="physical-head-canvas" class="w-full h-44 sm:h-48 block"></canvas>
             </div>
           </div>
 
           <!-- BELOW: Live Microscope Cell Eyepiece View -->
-          <div class="px-3.5 sm:px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
-              <span class="inline-block w-2.5 h-2.5 rounded-full bg-teal-500 animate-pulse" aria-hidden="true"></span>
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-teal-500 animate-pulse"></span>
               <span class="text-sm font-semibold text-slate-800">Live Eyepiece Cell View</span>
             </div>
-            <span class="text-xs font-medium text-slate-600">
+            <span class="text-xs font-medium text-slate-500">
               Fixed Cellular Reference Slide
             </span>
           </div>
 
           <!-- Eye View Mode Toggles (Crucial for 4.3 Diopter workflow) -->
-          <div class="px-3.5 sm:px-4 py-2.5 bg-white border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <span id="eye-mode-group-label" class="text-xs font-semibold uppercase tracking-wider text-slate-600">
-              Eye Observation &amp; Closure
-            </span>
-            <div class="grid grid-cols-1 sm:inline-flex sm:flex-wrap rounded-xl bg-slate-100 p-1 border border-slate-200 gap-1" role="group" aria-labelledby="eye-mode-group-label">
+          <div class="px-4 py-2.5 bg-white border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Eye Observation &amp; Closure</span>
+            <div class="inline-flex flex-wrap rounded-xl bg-slate-100 p-1 border border-slate-200 gap-1" role="group" aria-label="Eye view toggle">
               <button
                 id="eye-mode-both"
                 type="button"
                 data-eye-mode="both"
-                aria-pressed="true"
-                class="eye-mode-btn min-h-[40px] px-3 py-2 rounded-lg text-xs font-semibold bg-teal-600 text-white shadow-2xs transition cursor-pointer text-left sm:text-center"
+                class="eye-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white shadow-2xs transition cursor-pointer"
               >
                 Both Eyes Open
               </button>
@@ -151,8 +175,7 @@
                 id="eye-mode-right"
                 type="button"
                 data-eye-mode="right"
-                aria-pressed="false"
-                class="eye-mode-btn min-h-[40px] px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-900 transition cursor-pointer text-left sm:text-center"
+                class="eye-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer"
               >
                 Close Left Eye (Use Right)
               </button>
@@ -160,8 +183,7 @@
                 id="eye-mode-left"
                 type="button"
                 data-eye-mode="left"
-                aria-pressed="false"
-                class="eye-mode-btn min-h-[40px] px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-900 transition cursor-pointer text-left sm:text-center"
+                class="eye-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer"
               >
                 Close Right Eye (Use Left)
               </button>
@@ -169,50 +191,45 @@
           </div>
 
           <!-- Conscious Eye-Closure Cue Banner for 4.3 -->
-          <div id="eye-closure-cue" class="px-3.5 sm:px-4 py-2 bg-amber-50 border-b border-amber-200 flex items-center justify-between gap-2 text-xs text-amber-950">
-            <span id="eye-closure-cue-text" class="font-medium leading-snug">
+          <div id="eye-closure-cue" class="px-4 py-2 bg-amber-50 border-b border-amber-200 flex items-center justify-between gap-2 text-xs text-amber-950">
+            <span id="eye-closure-cue-text" class="font-medium">
               Both eyes open: close your <strong>left eye</strong> to focus the right eyepiece, or close your <strong>right eye</strong> to set the left diopter.
             </span>
-            <span id="eye-closure-pill" class="font-bold px-2.5 py-1 rounded-full bg-amber-200/90 text-amber-950 shrink-0">
+            <span id="eye-closure-pill" class="font-bold px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900 shrink-0">
               Both Open
             </span>
           </div>
 
-          <!-- Responsive Canvas Container (taller aspect on mobile so circular cells stay large and clear) -->
-          <div id="ocular-viewport-frame" class="ocular-housing relative w-full min-h-[270px] aspect-[5/4] sm:aspect-[4/3] flex items-center justify-center select-none border-4 border-transparent transition-colors duration-300">
-            <canvas
-              id="microscope-canvas"
-              role="img"
-              aria-label="Simulated microscope eyepiece view showing cellular specimen alignment, overlap, focus sharpness, and eye shade effects"
-              class="w-full h-full block"
-            ></canvas>
+          <!-- Responsive Canvas Container -->
+          <div id="ocular-viewport-frame" class="ocular-housing relative w-full aspect-square sm:aspect-[4/3] flex items-center justify-center select-none border-4 border-transparent transition-colors duration-300">
+            <canvas id="microscope-canvas" class="w-full h-full block"></canvas>
 
             <!-- Clear "Correct!" Pop-Up Banner when all settings are aligned -->
             <div
               id="all-correct-banner"
-              class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-10 w-[92%] max-w-md bg-emerald-500 text-slate-950 px-3.5 py-2 rounded-2xl sm:rounded-full shadow-lg border-2 border-emerald-200 flex items-center justify-center gap-2 pointer-events-none"
+              class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-10 bg-emerald-500 text-slate-950 px-4 py-2 rounded-full shadow-lg border-2 border-emerald-200 flex items-center gap-2 pointer-events-none"
               role="status"
               aria-live="polite"
             >
               <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
               </svg>
-              <span class="text-xs sm:text-sm font-extrabold tracking-wide text-center">Correct! All Ocular Settings Aligned</span>
+              <span class="text-xs sm:text-sm font-extrabold tracking-wide">Correct! All Ocular Settings Aligned</span>
             </div>
 
             <!-- Subtle Overlay HUD Badge inside viewport -->
             <div
               id="viewport-hud"
-              class="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-1.5 pointer-events-none"
+              class="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none"
             >
-              <div class="bg-slate-950/85 backdrop-blur-xs text-white text-xs px-2.5 py-1.5 rounded-xl border border-white/15">
+              <div class="bg-slate-950/75 backdrop-blur-xs text-white text-[11px] sm:text-xs px-3 py-1.5 rounded-xl border border-white/10">
                 <span id="hud-eye-label" class="font-semibold text-teal-300">Both Eyes Open</span>
-                <span class="mx-1.5 text-slate-400" aria-hidden="true">•</span>
+                <span class="mx-1.5 text-slate-500">•</span>
                 <span id="hud-ipd-label">IPD: 63.0 mm</span>
               </div>
               <div
                 id="hud-status-pill"
-                class="bg-emerald-500/95 text-slate-950 text-xs font-bold px-2.5 py-1.5 rounded-xl shadow-sm"
+                class="bg-emerald-500/90 text-slate-950 text-[11px] sm:text-xs font-bold px-3 py-1.5 rounded-xl shadow-sm"
               >
                 Aligned
               </div>
@@ -220,15 +237,15 @@
           </div>
 
           <!-- Direct Visual Connection Readout -->
-          <div id="status-summary-box" role="status" aria-live="polite" class="p-3.5 sm:p-4 bg-slate-50 border-t border-slate-200 space-y-2">
+          <div id="status-summary-box" class="p-4 bg-slate-50 border-t border-slate-200 space-y-2">
             <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-600">What You See Right Now:</span>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">What You See Right Now:</span>
                 <span id="overall-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
                   Clear &amp; Merged
                 </span>
               </div>
-              <span id="action-prompt-text" class="text-xs font-semibold text-teal-800">
+              <span id="action-prompt-text" class="text-xs font-semibold text-teal-700">
                 All ocular settings match your profile
               </span>
             </div>
@@ -240,13 +257,13 @@
       </section>
 
       <!-- RIGHT COLUMN: Student Profile & Tabbed Ocular Controls (4.1, 4.2, 4.3) -->
-      <section aria-label="Ocular Setting Adjustments" class="lg:col-span-6 space-y-4 sm:space-y-5">
+      <section class="lg:col-span-6 space-y-5">
 
         <!-- Assigned Student Eyewear Profile Card -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600">Assigned Scenario</h2>
+              <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400">Assigned Scenario</h2>
               <p class="text-base font-bold text-slate-900 mt-0.5">Eyewear Status (Randomly Assigned)</p>
             </div>
 
@@ -257,12 +274,12 @@
               No Glasses
             </span>
           </div>
-          <p id="profile-hint" class="mt-3 text-xs sm:text-sm text-slate-700 leading-relaxed bg-slate-50 rounded-xl p-3 border border-slate-200/80"></p>
+          <p id="profile-hint" class="mt-3 text-xs sm:text-sm text-slate-600 bg-slate-50 rounded-xl p-3 border border-slate-200/80"></p>
         </div>
 
         <!-- Mobile-Friendly Tab Selector for Sections 4.1, 4.2, 4.3 -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-2">
-          <div class="grid grid-cols-3 gap-1.5 sm:gap-2" role="tablist" aria-label="Ocular setting tabs">
+          <div class="grid grid-cols-3 gap-2" role="tablist" aria-label="Ocular setting tabs">
             <button
               id="tab-btn-4-1"
               type="button"
@@ -270,13 +287,13 @@
               aria-selected="true"
               aria-controls="tab-panel-4-1"
               data-setting-tab="4.1"
-              class="setting-tab-btn min-h-[56px] p-2.5 sm:p-3 rounded-xl text-left transition cursor-pointer bg-teal-600 text-white shadow-xs"
+              class="setting-tab-btn p-3 rounded-xl text-left transition cursor-pointer bg-teal-600 text-white shadow-xs"
             >
               <div class="flex items-center justify-between gap-1">
-                <span class="text-xs font-extrabold tracking-wide">4.1 Shades</span>
-                <span id="tab-dot-4-1" class="w-2.5 h-2.5 rounded-full bg-amber-300 shrink-0" aria-hidden="true"></span>
+                <span class="text-xs font-extrabold uppercase tracking-wide">4.1 Shades</span>
+                <span id="tab-dot-4-1" class="w-2.5 h-2.5 rounded-full bg-amber-300 shrink-0"></span>
               </div>
-              <div class="text-xs opacity-95 mt-0.5 leading-tight">Eye shades</div>
+              <div class="text-[11px] opacity-90 mt-0.5 truncate">Eye shade fold</div>
             </button>
 
             <button
@@ -286,13 +303,13 @@
               aria-selected="false"
               aria-controls="tab-panel-4-2"
               data-setting-tab="4.2"
-              class="setting-tab-btn min-h-[56px] p-2.5 sm:p-3 rounded-xl text-left transition cursor-pointer bg-slate-100 text-slate-800 hover:bg-slate-200/70"
+              class="setting-tab-btn p-3 rounded-xl text-left transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200/70"
             >
               <div class="flex items-center justify-between gap-1">
-                <span class="text-xs font-extrabold tracking-wide">4.2 IPD</span>
-                <span id="tab-dot-4-2" class="w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0" aria-hidden="true"></span>
+                <span class="text-xs font-extrabold uppercase tracking-wide">4.2 IPD</span>
+                <span id="tab-dot-4-2" class="w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0"></span>
               </div>
-              <div class="text-xs opacity-90 mt-0.5 leading-tight">Spacing</div>
+              <div class="text-[11px] opacity-80 mt-0.5 truncate">Eyepiece spacing</div>
             </button>
 
             <button
@@ -302,97 +319,106 @@
               aria-selected="false"
               aria-controls="tab-panel-4-3"
               data-setting-tab="4.3"
-              class="setting-tab-btn min-h-[56px] p-2.5 sm:p-3 rounded-xl text-left transition cursor-pointer bg-slate-100 text-slate-800 hover:bg-slate-200/70"
+              class="setting-tab-btn p-3 rounded-xl text-left transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200/70"
             >
               <div class="flex items-center justify-between gap-1">
-                <span class="text-xs font-extrabold tracking-wide">4.3 Diopter</span>
-                <span id="tab-dot-4-3" class="w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0" aria-hidden="true"></span>
+                <span class="text-xs font-extrabold uppercase tracking-wide">4.3 Diopter</span>
+                <span id="tab-dot-4-3" class="w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0"></span>
               </div>
-              <div class="text-xs opacity-90 mt-0.5 leading-tight">Focus &amp; ring</div>
+              <div class="text-[11px] opacity-80 mt-0.5 truncate">Focus &amp; left ring</div>
             </button>
           </div>
         </div>
 
         <!-- TAB PANEL 4.1: Fold the Eye Shades to the Correct Position -->
-        <div id="tab-panel-4-1" role="tabpanel" aria-labelledby="tab-btn-4-1" class="setting-tab-panel bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
-          <div class="flex items-start justify-between gap-3">
+        <div id="tab-panel-4-1" role="tabpanel" class="setting-tab-panel bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2">
             <div>
-              <div class="flex items-center gap-2">
-                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold">4.1</span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-slate-900 text-white">4.1</span>
                 <h2 class="text-base sm:text-lg font-bold text-slate-900">Fold the Eye Shades to the Correct Position</h2>
               </div>
-              <p class="text-xs sm:text-sm text-slate-600 mt-1">
-                Flip the rubber eye shades up or down to match your assigned eyewear status.
+              <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                Match the rubber eye shade position to your eyewear to control eye relief, room glare, and lens smudges.
               </p>
             </div>
-            <span id="shade-status-pill" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 shrink-0">
-              Check
+            <span id="badge-4-1" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 shrink-0">
+              Optimal
             </span>
           </div>
 
-          <!-- Eye Shade Position Controls -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" role="group" aria-label="Eye shade position options">
+          <!-- Eye Shade Position Controls + Tactile Slider -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <button
               id="shade-inward"
               type="button"
               data-shade="inward"
-              aria-pressed="false"
-              class="shade-btn min-h-[54px] p-3 rounded-xl border-2 text-left transition cursor-pointer border-slate-200 bg-white hover:border-slate-300"
+              class="shade-btn p-3 rounded-xl border-2 text-left transition cursor-pointer border-slate-200 bg-white hover:border-slate-300"
             >
               <div class="font-bold text-sm text-slate-900">Folded Inward (Down)</div>
-              <div class="text-xs text-slate-600 mt-0.5">Rolled down flat toward tube — for glasses.</div>
+              <div class="text-xs text-slate-500 mt-0.5">Rolled down flat toward tube — for glasses.</div>
             </button>
 
             <button
               id="shade-outward"
               type="button"
               data-shade="outward"
-              aria-pressed="true"
-              class="shade-btn min-h-[54px] p-3 rounded-xl border-2 text-left transition cursor-pointer border-teal-600 bg-teal-50/60"
+              class="shade-btn p-3 rounded-xl border-2 text-left transition cursor-pointer border-teal-600 bg-teal-50/60"
             >
               <div class="font-bold text-sm text-slate-900">Folded Outward (Up)</div>
-              <div class="text-xs text-slate-600 mt-0.5">Flipped up away from tube — no glasses.</div>
+              <div class="text-xs text-slate-500 mt-0.5">Flipped up away from tube — no glasses.</div>
             </button>
 
             <button
               id="shade-missing"
               type="button"
               data-shade="missing"
-              aria-pressed="false"
-              class="shade-btn min-h-[54px] p-3 rounded-xl border-2 text-left transition cursor-pointer border-slate-200 bg-white hover:border-slate-300"
+              class="shade-btn p-3 rounded-xl border-2 text-left transition cursor-pointer border-slate-200 bg-white hover:border-slate-300"
             >
               <div class="font-bold text-sm text-slate-900">Missing Shades</div>
-              <div class="text-xs text-slate-600 mt-0.5">No rubber shade on eyepiece tube.</div>
+              <div class="text-xs text-slate-500 mt-0.5">No rubber shade on eyepiece tube.</div>
             </button>
           </div>
         </div>
 
         <!-- TAB PANEL 4.2: Adjust Interpupillary Distance -->
-        <div id="tab-panel-4-2" role="tabpanel" aria-labelledby="tab-btn-4-2" class="setting-tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
-          <div class="flex items-start justify-between gap-3">
+        <div id="tab-panel-4-2" role="tabpanel" class="setting-tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2">
             <div>
-              <div class="flex items-center gap-2">
-                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold">4.2</span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-slate-900 text-white">4.2</span>
                 <h2 class="text-base sm:text-lg font-bold text-slate-900">Adjust the Interpupillary Distance (IPD)</h2>
               </div>
-              <p class="text-xs sm:text-sm text-slate-600 mt-1">
-                Slide eyepieces closer together or farther apart with both eyes open until left and right circles merge into one single, clear image.
+              <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                Slide eyepieces closer together or farther apart until left and right circles merge into one single, clear image.
               </p>
             </div>
-            <span id="ipd-status-pill" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 shrink-0">
-              Off
+            <span id="badge-4-2" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 shrink-0">
+              Optimal
             </span>
           </div>
 
+          <!-- IPD Slider & Scale -->
           <div class="space-y-2">
-            <div class="flex items-center justify-between text-xs sm:text-sm flex-wrap gap-2">
-              <label for="ipd-slider" class="font-semibold text-slate-700">
+            <div class="flex items-center justify-between flex-wrap gap-2 text-sm">
+              <label for="ipd-slider" class="font-semibold text-slate-800">
                 Eyepiece Spacing: <span id="ipd-value" class="text-teal-700 font-bold">63.0 mm</span>
               </label>
-              <span class="text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">
-                Your Target IPD: <strong id="target-ipd-value" class="text-slate-900">63.0 mm</strong>
-              </span>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  Student IPD: <span id="target-ipd-value" class="font-bold">63.0 mm</span>
+                </span>
+                <button
+                  id="btn-new-target-ipd"
+                  type="button"
+                  class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer"
+                  title="Pick a different student IPD to match"
+                >
+                  Pick Student IPD
+                </button>
+              </div>
             </div>
+
             <input
               id="ipd-slider"
               type="range"
@@ -400,101 +426,115 @@
               max="75"
               step="0.5"
               value="63"
-              aria-valuemin="48"
-              aria-valuemax="75"
-              aria-valuenow="63"
               class="w-full lab-slider"
             />
-            <div class="flex justify-between text-xs font-medium text-slate-500 px-0.5">
-              <span>48 mm</span>
+            <div class="flex justify-between text-[11px] font-medium text-slate-400 px-0.5">
+              <span>48 mm (Closer)</span>
               <span>55</span>
-              <span>61</span>
-              <span>68</span>
-              <span>75 mm</span>
+              <span>60</span>
+              <span>65</span>
+              <span>70</span>
+              <span>75 mm (Farther)</span>
             </div>
           </div>
 
-          <div class="bg-slate-50 rounded-xl p-3.5 text-xs sm:text-sm text-slate-700 space-y-1.5 border border-slate-200/70">
-            <p><strong class="text-slate-900">Look through both eyepieces with both eyes open</strong> and slide spacing until you see one single circular field.</p>
-            <p class="text-slate-600">Proper IPD reduces eye strain and prevents overlapping/double-circle discomfort.</p>
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 text-xs sm:text-sm text-slate-700 space-y-1">
+            <p><strong>1.</strong> Look through both eyepieces with <strong>both eyes open</strong>.</p>
+            <p><strong>2.</strong> Slide eyepieces closer together or farther apart until overlapping/split circles merge into <strong>one single, clear circular image</strong>.</p>
+            <p><strong>3.</strong> Re-adjust spacing or head position if the view splits or feels uncomfortable.</p>
           </div>
         </div>
 
         <!-- TAB PANEL 4.3: Adjust the Diopter (Left Eyepiece) -->
-        <div id="tab-panel-4-3" role="tabpanel" aria-labelledby="tab-btn-4-3" class="setting-tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
-          <div class="flex items-start justify-between gap-3">
+        <div id="tab-panel-4-3" role="tabpanel" class="setting-tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2">
             <div>
-              <div class="flex items-center gap-2">
-                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold">4.3</span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-slate-900 text-white">4.3</span>
                 <h2 class="text-base sm:text-lg font-bold text-slate-900">Adjust the Diopter (Left Eyepiece)</h2>
               </div>
-              <p class="text-xs sm:text-sm text-slate-600 mt-1">
-                Compensates for vision differences between your left and right eyes after focusing the right eye.
+              <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                Compensates for vision differences between your right and left eyes so both stay sharp without refocusing.
               </p>
             </div>
-            <span id="diopter-status-pill" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 shrink-0">
-              Off
+            <span id="badge-4-3" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 shrink-0">
+              Optimal
             </span>
+          </div>
+
+          <!-- Step-by-step Workflow Checklist -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="font-bold text-teal-700 block mb-0.5">Step 1: Close Left Eye</span>
+              Look through <strong>right eyepiece</strong> and use <strong>Coarse &amp; Fine Focus</strong> sliders until sharp.
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="font-bold text-teal-700 block mb-0.5">Step 2: Close Right Eye</span>
+              Look through <strong>left eyepiece</strong> and turn <strong>Left Diopter Ring</strong> (not focus knobs) until sharp.
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="font-bold text-teal-700 block mb-0.5">Step 3: Open Both Eyes</span>
+              Open <strong>both eyes</strong>; image stays sharp without touching focus knobs again.
+            </div>
           </div>
 
           <!-- Quick Eye-Closure Decision Buttons inside 4.3 -->
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
             <div class="flex items-center justify-between gap-2 flex-wrap">
-              <span id="closure-decision-label" class="text-xs font-bold uppercase tracking-wider text-slate-700">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-600">
                 Which Eye Are You Closing Right Now?
               </span>
-              <span id="active-eye-readout" class="text-xs font-bold text-teal-800">
+              <span id="active-eye-readout" class="text-xs font-bold text-teal-700">
                 Both Eyes Open
               </span>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" role="group" aria-labelledby="closure-decision-label">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <button
                 id="diopter-close-left-btn"
                 type="button"
                 data-eye-mode="right"
-                aria-pressed="false"
-                class="eye-mode-btn min-h-[48px] px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-800 hover:border-teal-500 transition cursor-pointer text-left"
+                class="eye-mode-btn px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:border-teal-500 transition cursor-pointer text-left"
               >
                 Close Left Eye
-                <span class="block text-xs font-normal text-slate-600">For Coarse/Fine Focus (Right)</span>
+                <span class="block text-[11px] font-normal text-slate-500">For Coarse/Fine Focus (Right)</span>
               </button>
               <button
                 id="diopter-close-right-btn"
                 type="button"
                 data-eye-mode="left"
-                aria-pressed="false"
-                class="eye-mode-btn min-h-[48px] px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-800 hover:border-teal-500 transition cursor-pointer text-left"
+                class="eye-mode-btn px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:border-teal-500 transition cursor-pointer text-left"
               >
                 Close Right Eye
-                <span class="block text-xs font-normal text-slate-600">For Left Diopter Ring</span>
+                <span class="block text-[11px] font-normal text-slate-500">For Left Diopter Ring</span>
               </button>
               <button
                 id="diopter-open-both-btn"
                 type="button"
                 data-eye-mode="both"
-                aria-pressed="true"
-                class="eye-mode-btn min-h-[48px] px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-800 hover:border-teal-500 transition cursor-pointer text-left"
+                class="eye-mode-btn px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:border-teal-500 transition cursor-pointer text-left"
               >
                 Open Both Eyes
-                <span class="block text-xs font-normal text-slate-600">Final Check (Both Open)</span>
+                <span class="block text-[11px] font-normal text-slate-500">Final Check (Both Open)</span>
               </button>
             </div>
           </div>
 
           <!-- Conscious Eye-Closure Warning / Confirmation Callout -->
-          <div id="eye-technique-warning" role="alert" aria-live="assertive" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 font-medium">
+          <div id="eye-technique-warning" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 font-medium">
+            <!-- Populated dynamically when student adjusts focus or diopter with the wrong eye open -->
           </div>
 
-          <!-- Step 1: Coarse & Fine Focus -->
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
-            <div class="text-xs font-bold uppercase tracking-wider text-slate-600">
-              Step A — Focus Knobs (Close Left Eye, Look Through Right)
-            </div>
-
+          <!-- Coarse Focus, Fine Focus & Left Diopter Sliders -->
+          <div class="space-y-4 pt-1">
+            <!-- Coarse Focus Knob -->
             <div class="space-y-1.5">
-              <div class="flex justify-between text-xs sm:text-sm">
-                <label for="coarse-focus-slider" class="font-semibold text-slate-700">Coarse Focus Knob</label>
-                <span id="coarse-focus-value" class="font-mono text-xs font-semibold text-slate-700">0.0</span>
+              <div class="flex items-center justify-between text-sm">
+                <label for="coarse-focus-slider" class="font-semibold text-slate-800">
+                  Coarse Focus Knob: <span id="coarse-focus-value" class="text-slate-600 font-bold">0.0</span>
+                </label>
+                <span id="coarse-status-label" class="text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">
+                  Centered
+                </span>
               </div>
               <input
                 id="coarse-focus-slider"
@@ -503,67 +543,67 @@
                 max="10"
                 step="0.5"
                 value="0"
-                aria-valuemin="-10"
-                aria-valuemax="10"
-                aria-valuenow="0"
                 class="w-full lab-slider"
               />
+              <div class="flex justify-between text-[11px] text-slate-400">
+                <span>-10 (Stage Up)</span>
+                <span>0 (Specimen Plane)</span>
+                <span>+10 (Stage Down)</span>
+              </div>
             </div>
 
+            <!-- Fine Focus Knob -->
             <div class="space-y-1.5">
-              <div class="flex justify-between text-xs sm:text-sm">
-                <label for="fine-focus-slider" class="font-semibold text-slate-700">Fine Focus Knob</label>
-                <span id="fine-focus-value" class="font-mono text-xs font-semibold text-slate-700">0.00</span>
+              <div class="flex items-center justify-between text-sm">
+                <label for="fine-focus-slider" class="font-semibold text-slate-800">
+                  Fine Focus Knob (Right Eye): <span id="fine-focus-value" class="text-slate-600 font-bold">0.00</span>
+                </label>
+                <span id="focus-status-label" class="text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">
+                  Right Eye Sharp
+                </span>
               </div>
               <input
                 id="fine-focus-slider"
                 type="range"
                 min="-3"
                 max="3"
-                step="0.05"
+                step="0.1"
                 value="0"
-                aria-valuemin="-3"
-                aria-valuemax="3"
-                aria-valuenow="0"
                 class="w-full lab-slider"
               />
+              <div class="flex justify-between text-[11px] text-slate-400">
+                <span>-3.00</span>
+                <span>0.00 (Crisp Right Focus)</span>
+                <span>+3.00</span>
+              </div>
+            </div>
+
+            <!-- Left Eye Diopter Ring -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-sm">
+                <label for="diopter-slider" class="font-semibold text-slate-800">
+                  Left Eyepiece Diopter Ring: <span id="diopter-value" class="text-teal-700 font-bold">0.00 D</span>
+                </label>
+                <span id="diopter-status-label" class="text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">
+                  Left Eye Sharp
+                </span>
+              </div>
+              <input
+                id="diopter-slider"
+                type="range"
+                min="-5"
+                max="5"
+                step="0.25"
+                value="0"
+                class="w-full lab-slider"
+              />
+              <div class="flex justify-between text-[11px] text-slate-400">
+                <span>-5.00 D</span>
+                <span>0.00 D</span>
+                <span>+5.00 D</span>
+              </div>
             </div>
           </div>
-
-          <!-- Step 2: Left Eyepiece Diopter Ring -->
-          <div class="p-3.5 rounded-xl bg-teal-50/50 border border-teal-200/80 space-y-2">
-            <div class="flex items-center justify-between text-xs sm:text-sm">
-              <label for="diopter-slider" class="font-bold text-slate-800">
-                Step B — Left Eyepiece Diopter Ring (Close Right Eye)
-              </label>
-              <span id="diopter-value" class="font-mono font-bold text-teal-800">0.00 D</span>
-            </div>
-            <input
-              id="diopter-slider"
-              type="range"
-              min="-5"
-              max="5"
-              step="0.25"
-              value="0"
-              aria-valuemin="-5"
-              aria-valuemax="5"
-              aria-valuenow="0"
-              class="w-full lab-slider"
-            />
-            <div class="flex justify-between text-xs font-medium text-slate-500">
-              <span>-5.00 D</span>
-              <span>-2.50 D</span>
-              <span>0.00 D</span>
-              <span>+2.50 D</span>
-              <span>+5.00 D</span>
-            </div>
-          </div>
-
-          <ol class="list-decimal list-inside text-xs sm:text-sm text-slate-700 space-y-1.5 bg-slate-50 rounded-xl p-3.5 border border-slate-200/70">
-            <li>Close your <strong>left eye</strong> and use <strong>Coarse &amp; Fine Focus</strong> until the <strong>right</strong> view is sharp.</li>
-            <li>Close your <strong>right eye</strong> and turn the <strong>left diopter ring</strong> (not the focus knobs) until the <strong>left</strong> view is sharp.</li>
-            <li>Open <strong>both eyes</strong> — the image should stay crisp without refocusing.</li>
-          </ol>
         </div>
 
       </section>
@@ -571,870 +611,982 @@
   </main>
 
   <script>
-    const state = {
-      wearingGlasses: false,
-      shadePosition: "outward", // "inward" | "outward" | "missing"
-      ipd: 63.0,
-      targetIpd: 63.0,
-      targetFocusPlane: 0.0,
-      eyeDiff: 0.0, // Refractive difference between left and right eye in diopters
-      coarseFocus: 0.0,
-      fineFocus: 0.0,
-      diopter: 0.0,
-      eyeMode: "both", // "both" | "right" | "left"
-      activeTab: "4.1" // "4.1" | "4.2" | "4.3"
-    };
+    /**
+     * Ocular Setting Simulator
+     * Connects physical microscope adjustments (4.1 Eye Shades, 4.2 IPD, 4.3 Coarse/Fine Focus & Left Diopter)
+     * to a physical binocular head & focus diagram above a fixed cellular eyepiece view.
+     */
+    (function () {
+      "use strict";
 
-    let lastEyeTechniqueNote = "";
-
-    const SHADE_NAMES = {
-      inward: "Folded Inward (Down)",
-      outward: "Folded Outward (Up)",
-      missing: "Missing Shades"
-    };
-
-    function seededRandom(seed) {
-      let s = seed % 2147483647;
-      if (s <= 0) s += 2147483646;
-      return () => {
-        s = (s * 16807) % 2147483647;
-        return (s - 1) / 2147483646;
+      // Application State (fixed cellular specimen; starts randomized by default)
+      const state = {
+        activeTab: "4.1",            // "4.1" | "4.2" | "4.3"
+        wearingGlasses: false,       // true = wearing glasses, false = no glasses
+        shadePosition: "outward",    // "inward" | "outward" | "missing"
+        ipd: 63.0,                   // Current IPD setting (48.0 to 75.0 mm)
+        targetIpd: 57.5,             // Student's anatomical IPD to match
+        targetFocusPlane: -3.5,      // Student's specimen focus plane offset (avoids always centering at 0)
+        coarseFocus: 0.0,            // Coarse focus knob (-10 to +10)
+        fineFocus: 0.0,              // Fine focus knob (-3 to +3)
+        diopter: 0.0,                // Left eyepiece diopter ring (-5.0 to +5.0 D)
+        eyeDiff: 1.75,               // Left-eye refractive offset relative to right eye (-3.0 to +3.0 D)
+        eyeMode: "both"              // "both" | "right" | "left"
       };
-    }
 
-    function renderFixedSpecimenBuffer() {
-      const size = 560;
-      const buf = document.createElement("canvas");
-      buf.width = size;
-      buf.height = size;
-      const bctx = buf.getContext("2d");
+      // DOM References
+      const canvas = document.getElementById("microscope-canvas");
+      const ctx = canvas.getContext("2d");
 
-      const grad = bctx.createRadialGradient(size * 0.5, size * 0.5, 20, size * 0.5, size * 0.5, size * 0.52);
-      grad.addColorStop(0, "#fafaf9");
-      grad.addColorStop(0.75, "#f1f5f9");
-      grad.addColorStop(1, "#e2e8f0");
-      bctx.fillStyle = grad;
-      bctx.fillRect(0, 0, size, size);
+      const physicalCanvas = document.getElementById("physical-head-canvas");
+      const physicalCtx = physicalCanvas.getContext("2d");
+      const physicalReadout = document.getElementById("physical-readout");
 
-      const rand = seededRandom(4091);
-      const cols = 7;
-      const rows = 7;
-      const cellW = size / cols;
-      const cellH = size / rows;
+      const assignedGlassesBadge = document.getElementById("assigned-glasses-badge");
+      const profileHint = document.getElementById("profile-hint");
 
-      for (let r = -1; r <= rows; r++) {
-        for (let c = -1; c <= cols; c++) {
-          const jitterX = (rand() - 0.5) * 14;
-          const jitterY = (rand() - 0.5) * 14;
-          const cx = c * cellW + cellW * 0.5 + jitterX;
-          const cy = r * cellH + cellH * 0.5 + jitterY;
-          const rx = cellW * (0.44 + rand() * 0.08);
-          const ry = cellH * (0.44 + rand() * 0.08);
-
-          bctx.beginPath();
-          const sides = 6;
-          for (let i = 0; i <= sides; i++) {
-            const angle = (i / sides) * Math.PI * 2 + (rand() - 0.5) * 0.14;
-            const radMod = 0.88 + ((i * 37 + r * 13 + c * 7) % 11) * 0.022;
-            const px = cx + Math.cos(angle) * rx * radMod;
-            const py = cy + Math.sin(angle) * ry * radMod;
-            if (i === 0) bctx.moveTo(px, py);
-            else bctx.lineTo(px, py);
-          }
-          bctx.closePath();
-
-          const tintChoice = (r + c) % 3;
-          bctx.fillStyle =
-            tintChoice === 0
-              ? "rgba(20, 184, 166, 0.08)"
-              : tintChoice === 1
-              ? "rgba(99, 102, 241, 0.07)"
-              : "rgba(245, 158, 11, 0.07)";
-          bctx.fill();
-
-          bctx.lineWidth = 2.2;
-          bctx.strokeStyle = "rgba(30, 41, 59, 0.65)";
-          bctx.stroke();
-
-          const nucX = cx + (rand() - 0.5) * 10;
-          const nucY = cy + (rand() - 0.5) * 10;
-          const nucR = Math.min(rx, ry) * 0.24;
-
-          bctx.beginPath();
-          bctx.arc(nucX, nucY, nucR, 0, Math.PI * 2);
-          bctx.fillStyle = "rgba(15, 118, 110, 0.34)";
-          bctx.fill();
-          bctx.lineWidth = 1.4;
-          bctx.strokeStyle = "rgba(15, 118, 110, 0.72)";
-          bctx.stroke();
-
-          bctx.beginPath();
-          bctx.arc(nucX - nucR * 0.25, nucY - nucR * 0.25, nucR * 0.32, 0, Math.PI * 2);
-          bctx.fillStyle = "rgba(15, 23, 42, 0.55)";
-          bctx.fill();
-
-          for (let g = 0; g < 5; g++) {
-            const ga = rand() * Math.PI * 2;
-            const gd = nucR * 1.3 + rand() * (Math.min(rx, ry) * 0.45);
-            bctx.beginPath();
-            bctx.arc(cx + Math.cos(ga) * gd, cy + Math.sin(ga) * gd, 1.7, 0, Math.PI * 2);
-            bctx.fillStyle = "rgba(71, 85, 105, 0.42)";
-            bctx.fill();
-          }
-        }
-      }
-
-      return buf;
-    }
-
-    const specimenBuffer = renderFixedSpecimenBuffer();
-
-    const els = {
-      appBody: document.getElementById("app-body"),
-      mainWorkspaceCard: document.getElementById("main-workspace-card"),
-      ocularViewportFrame: document.getElementById("ocular-viewport-frame"),
-      allCorrectBanner: document.getElementById("all-correct-banner"),
-      statusSummaryBox: document.getElementById("status-summary-box"),
-      assignedGlassesBadge: document.getElementById("assigned-glasses-badge"),
-      profileHint: document.getElementById("profile-hint"),
-      shadeButtons: document.querySelectorAll(".shade-btn"),
-      shadeStatusPill: document.getElementById("shade-status-pill"),
-      ipdSlider: document.getElementById("ipd-slider"),
-      ipdValue: document.getElementById("ipd-value"),
-      targetIpdValue: document.getElementById("target-ipd-value"),
-      ipdStatusPill: document.getElementById("ipd-status-pill"),
-      coarseFocusSlider: document.getElementById("coarse-focus-slider"),
-      coarseFocusValue: document.getElementById("coarse-focus-value"),
-      fineFocusSlider: document.getElementById("fine-focus-slider"),
-      fineFocusValue: document.getElementById("fine-focus-value"),
-      diopterSlider: document.getElementById("diopter-slider"),
-      diopterValue: document.getElementById("diopter-value"),
-      diopterStatusPill: document.getElementById("diopter-status-pill"),
-      eyeModeButtons: document.querySelectorAll(".eye-mode-btn"),
-      activeEyeReadout: document.getElementById("active-eye-readout"),
-      eyeClosureCueText: document.getElementById("eye-closure-cue-text"),
-      eyeClosurePill: document.getElementById("eye-closure-pill"),
-      eyeTechniqueWarning: document.getElementById("eye-technique-warning"),
-      tabButtons: document.querySelectorAll(".setting-tab-btn"),
-      tabPanels: document.querySelectorAll(".setting-tab-panel"),
-      tabDot41: document.getElementById("tab-dot-4-1"),
-      tabDot42: document.getElementById("tab-dot-4-2"),
-      tabDot43: document.getElementById("tab-dot-4-3"),
-      overallBadge: document.getElementById("overall-badge"),
-      actionPromptText: document.getElementById("action-prompt-text"),
-      visualFeedbackText: document.getElementById("visual-feedback-text"),
-      hudEyeLabel: document.getElementById("hud-eye-label"),
-      hudIpdLabel: document.getElementById("hud-ipd-label"),
-      hudStatusPill: document.getElementById("hud-status-pill"),
-      physicalReadout: document.getElementById("physical-readout"),
-      physicalCanvas: document.getElementById("physical-head-canvas"),
-      microscopeCanvas: document.getElementById("microscope-canvas"),
-      randomizeBtn: document.getElementById("randomize-btn"),
-      resetOptimalBtn: document.getElementById("reset-optimal-btn")
-    };
-
-    function evaluateOculars() {
-      const idealShade = state.wearingGlasses ? "inward" : "outward";
-      const shadeMatchesGlasses = state.shadePosition === idealShade;
-      const shadeIsMissing = state.shadePosition === "missing";
-
-      let shadeStatus = "optimal";
-      if (!shadeMatchesGlasses || shadeIsMissing) {
-        shadeStatus = shadeIsMissing ? "warning" : "error";
-      }
-
-      const ipdDiff = Math.abs(state.ipd - state.targetIpd);
-      let ipdStatus = "optimal";
-      if (ipdDiff > 4.5) ipdStatus = "error";
-      else if (ipdDiff > 1.0) ipdStatus = "warning";
-
-      const totalFocusPosition = state.coarseFocus + state.fineFocus * 0.4;
-      const rightFocusError = Math.abs(totalFocusPosition - state.targetFocusPlane);
-      const optimalLeftDiopter = Number((state.eyeDiff + (state.targetFocusPlane - totalFocusPosition) * 0.25).toFixed(2));
-      const leftDiopterError = Math.abs(state.diopter - state.eyeDiff);
-
-      let diopterStatus = "optimal";
-      if (rightFocusError > 1.2 || leftDiopterError > 0.5) {
-        diopterStatus = rightFocusError > 2.5 || leftDiopterError > 1.25 ? "error" : "warning";
-      } else if (rightFocusError > 0.35 || leftDiopterError > 0.25) {
-        diopterStatus = "warning";
-      }
-
-      const allOptimal =
-        shadeStatus === "optimal" &&
-        ipdStatus === "optimal" &&
-        diopterStatus === "optimal";
-
-      let overallStatus = "optimal";
-      if ([shadeStatus, ipdStatus, diopterStatus].includes("error")) {
-        overallStatus = "error";
-      } else if ([shadeStatus, ipdStatus, diopterStatus].includes("warning")) {
-        overallStatus = "warning";
-      }
-
-      const issues = [];
-      const prompts = [];
-
-      if (!shadeMatchesGlasses) {
-        if (state.wearingGlasses) {
-          issues.push("Eye shades are flipped outward/up while wearing glasses, creating dark tunnel edges and eye-relief distance.");
-          prompts.push("4.1: Fold eye shades inward (down)");
-        } else {
-          issues.push("Eye shades are folded inward/down without glasses, letting stray room light in and risking brow/eyelash smudges.");
-          prompts.push("4.1: Flip eye shades outward (up)");
-        }
-      } else if (shadeIsMissing) {
-        issues.push("Eye shades are missing — keep careful head distance and watch for ambient glare or lens smudges.");
-        prompts.push("4.1: Mind head position (shades missing)");
-      }
-
-      if (ipdDiff > 1.0) {
-        const dir = state.ipd < state.targetIpd ? "wider" : "closer together";
-        issues.push(`IPD is ${ipdDiff.toFixed(1)} mm off target (${state.ipd.toFixed(1)} mm vs ${state.targetIpd.toFixed(1)} mm), causing overlapping/double circles.`);
-        prompts.push(`4.2: Slide eyepieces ${dir}`);
-      }
-
-      if (rightFocusError > 0.35) {
-        issues.push("Right-eye focus is soft — close your left eye and adjust Coarse & Fine Focus for the right eyepiece.");
-        prompts.push("4.3: Close left eye & focus right");
-      }
-
-      if (leftDiopterError > 0.25) {
-        issues.push("Left diopter is out of balance with your eye difference — close your right eye and turn the left diopter ring.");
-        prompts.push("4.3: Close right eye & turn left diopter");
-      }
-
-      let feedbackText;
-      if (allOptimal) {
-        feedbackText = "All settings match your assigned profile: one merged, sharp cellular field with proper eye shade position.";
-      } else {
-        feedbackText = issues.join(" ");
-      }
-
-      return {
-        shadeStatus,
-        ipdStatus,
-        diopterStatus,
-        overallStatus,
-        allOptimal,
-        ipdDiff,
-        rightFocusError,
-        leftDiopterError,
-        optimalLeftDiopter,
-        feedbackText,
-        actionPrompt: allOptimal ? "All ocular settings match your profile" : prompts.join(" • ")
+      const settingTabButtons = document.querySelectorAll(".setting-tab-btn");
+      const settingTabPanels = {
+        "4.1": document.getElementById("tab-panel-4-1"),
+        "4.2": document.getElementById("tab-panel-4-2"),
+        "4.3": document.getElementById("tab-panel-4-3")
       };
-    }
+      const tabDot41 = document.getElementById("tab-dot-4-1");
+      const tabDot42 = document.getElementById("tab-dot-4-2");
+      const tabDot43 = document.getElementById("tab-dot-4-3");
 
-    function setActiveTab(tabId) {
-      state.activeTab = tabId;
-      els.tabButtons.forEach((btn) => {
-        const selected = btn.dataset.settingTab === tabId;
-        btn.setAttribute("aria-selected", selected ? "true" : "false");
-        btn.className = selected
-          ? "setting-tab-btn min-h-[56px] p-2.5 sm:p-3 rounded-xl text-left transition cursor-pointer bg-teal-600 text-white shadow-xs"
-          : "setting-tab-btn min-h-[56px] p-2.5 sm:p-3 rounded-xl text-left transition cursor-pointer bg-slate-100 text-slate-800 hover:bg-slate-200/70";
-      });
+      const shadeButtons = document.querySelectorAll(".shade-btn");
 
-      els.tabPanels.forEach((panel) => {
-        const panelTab = panel.id.replace("tab-panel-", "").replace("-", ".");
-        if (panelTab === tabId) {
-          panel.classList.remove("hidden");
+      const badge41 = document.getElementById("badge-4-1");
+      const badge42 = document.getElementById("badge-4-2");
+      const badge43 = document.getElementById("badge-4-3");
+
+      const ipdSlider = document.getElementById("ipd-slider");
+      const ipdValueEl = document.getElementById("ipd-value");
+      const targetIpdValueEl = document.getElementById("target-ipd-value");
+      const btnNewTargetIpd = document.getElementById("btn-new-target-ipd");
+
+      const coarseFocusSlider = document.getElementById("coarse-focus-slider");
+      const coarseFocusValueEl = document.getElementById("coarse-focus-value");
+      const coarseStatusLabel = document.getElementById("coarse-status-label");
+
+      const fineFocusSlider = document.getElementById("fine-focus-slider");
+      const fineFocusValueEl = document.getElementById("fine-focus-value");
+      const focusStatusLabel = document.getElementById("focus-status-label");
+
+      const diopterSlider = document.getElementById("diopter-slider");
+      const diopterValueEl = document.getElementById("diopter-value");
+      const diopterStatusLabel = document.getElementById("diopter-status-label");
+      const eyeClosureCue = document.getElementById("eye-closure-cue");
+      const eyeClosureCueText = document.getElementById("eye-closure-cue-text");
+      const eyeClosurePill = document.getElementById("eye-closure-pill");
+      const activeEyeReadout = document.getElementById("active-eye-readout");
+      const eyeTechniqueWarning = document.getElementById("eye-technique-warning");
+
+      const eyeModeButtons = document.querySelectorAll(".eye-mode-btn");
+
+      const hudEyeLabel = document.getElementById("hud-eye-label");
+      const hudIpdLabel = document.getElementById("hud-ipd-label");
+      const hudStatusPill = document.getElementById("hud-status-pill");
+      const ocularViewportFrame = document.getElementById("ocular-viewport-frame");
+      const allCorrectBanner = document.getElementById("all-correct-banner");
+      const statusSummaryBox = document.getElementById("status-summary-box");
+      const overallBadge = document.getElementById("overall-badge");
+      const actionPromptText = document.getElementById("action-prompt-text");
+      const visualFeedbackText = document.getElementById("visual-feedback-text");
+
+      const btnRandomize = document.getElementById("btn-randomize");
+      const btnReset = document.getElementById("btn-reset");
+
+      // Offscreen Fixed Specimen Canvas
+      const specimenCanvas = document.createElement("canvas");
+      const specimenCtx = specimenCanvas.getContext("2d");
+
+      // Tracks whether the student consciously chose the right eye closure when adjusting
+      let lastEyeTechniqueNote = "";
+
+      const SHADE_ORDER = ["inward", "outward", "missing"];
+      const SHADE_NAMES = {
+        inward: "Folded Inward (Down)",
+        outward: "Folded Outward (Up)",
+        missing: "Missing Shades"
+      };
+
+      function seededRandom(seed) {
+        let s = seed % 2147483647;
+        if (s <= 0) s += 2147483646;
+        return function () {
+          s = (s * 16807) % 2147483647;
+          return (s - 1) / 2147483646;
+        };
+      }
+
+      function renderFixedSpecimenBuffer(size) {
+        if (specimenCanvas.width !== size || specimenCanvas.height !== size) {
+          specimenCanvas.width = size;
+          specimenCanvas.height = size;
+        }
+        const sctx = specimenCtx;
+        const rand = seededRandom(404);
+
+        sctx.clearRect(0, 0, size, size);
+
+        // Brightfield illumination background
+        const bgGrad = sctx.createRadialGradient(
+          size * 0.5, size * 0.5, size * 0.04,
+          size * 0.5, size * 0.5, size * 0.54
+        );
+        bgGrad.addColorStop(0, "#ffffff");
+        bgGrad.addColorStop(0.75, "#f4f7ec");
+        bgGrad.addColorStop(1, "#dde6cf");
+        sctx.fillStyle = bgGrad;
+        sctx.fillRect(0, 0, size, size);
+
+        // Structured plant/epithelial tissue grid with crisp cell walls, chloroplasts, and nuclei
+        const cols = 6;
+        const rows = 6;
+        const cellW = size / cols;
+        const cellH = size / rows;
+
+        for (let r = -1; r <= rows; r++) {
+          const offsetX = (Math.abs(r) % 2) * (cellW * 0.45);
+          for (let c = -1; c <= cols; c++) {
+            const x = c * cellW + offsetX;
+            const y = r * cellH;
+
+            // Crisp cell wall
+            sctx.strokeStyle = "#3f6212";
+            sctx.lineWidth = Math.max(2.2, size * 0.0065);
+            sctx.strokeRect(x, y, cellW, cellH);
+
+            // Subtle cytoplasm fill
+            sctx.fillStyle = "rgba(190, 242, 100, 0.12)";
+            sctx.fillRect(x + 2, y + 2, cellW - 4, cellH - 4);
+
+            // Prominent dark nucleus per cell
+            const nucX = x + cellW * (0.42 + rand() * 0.16);
+            const nucY = y + cellH * (0.42 + rand() * 0.16);
+            sctx.beginPath();
+            sctx.arc(nucX, nucY, Math.max(5, size * 0.017), 0, Math.PI * 2);
+            sctx.fillStyle = "rgba(54, 83, 20, 0.78)";
+            sctx.fill();
+
+            // Chloroplasts around cell border
+            const count = 8;
+            for (let k = 0; k < count; k++) {
+              const ang = (k / count) * Math.PI * 2 + rand() * 0.25;
+              const cx = x + cellW * 0.5 + Math.cos(ang) * (cellW * 0.34);
+              const cy = y + cellH * 0.5 + Math.sin(ang) * (cellH * 0.34);
+              sctx.beginPath();
+              sctx.ellipse(
+                cx,
+                cy,
+                Math.max(4, size * 0.014),
+                Math.max(2.5, size * 0.009),
+                ang,
+                0,
+                Math.PI * 2
+              );
+              sctx.fillStyle = "#15803d";
+              sctx.fill();
+            }
+          }
+        }
+      }
+
+      /**
+       * Evaluates 4.1 Eye Shades, 4.2 IPD, and 4.3 Focus & Left Diopter
+       */
+      function evaluateOculars() {
+        // 4.1 Eye Shades
+        let shadeStatus = "optimal";
+        let shadeMessage = "";
+        let nextAction = "";
+        let glareLevel = 0.06;
+        let vignetteClip = 0.0;
+        let smudgeLevel = 0.0;
+
+        if (state.shadePosition === "missing") {
+          shadeStatus = "warning";
+          glareLevel = 0.36;
+          vignetteClip = 0.08;
+          smudgeLevel = 0.45;
+          shadeMessage =
+            "Missing eye shades: stray room light adds glare, and without a rubber rim you must watch your head distance and lens smudges.";
+          nextAction = "Watch head position & stray light (eye shades missing)";
+        } else if (state.wearingGlasses) {
+          if (state.shadePosition === "inward") {
+            shadeStatus = "optimal";
+            glareLevel = 0.08;
+            vignetteClip = 0.0;
+            smudgeLevel = 0.0;
+            shadeMessage =
+              "Glasses + eye shades folded inward (down): full circular view with comfortable eye clearance behind your glasses.";
+          } else {
+            shadeStatus = "error";
+            glareLevel = 0.44;
+            vignetteClip = 0.36;
+            smudgeLevel = 0.1;
+            shadeMessage =
+              "Wearing glasses with eye shades folded UP pushes your eyes too far back—dark tunnel/cut-off edges appear. Fold shades INWARD (down).";
+            nextAction = "Fold eye shades INWARD (down) for glasses";
+          }
         } else {
-          panel.classList.add("hidden");
-        }
-      });
-    }
-
-    function setEyeMode(mode, customNote = "") {
-      state.eyeMode = mode;
-      if (customNote) {
-        lastEyeTechniqueNote = customNote;
-      } else if (mode === "right") {
-        lastEyeTechniqueNote = "Left eye closed: you are viewing the right eyepiece. Adjust Coarse & Fine Focus until sharp.";
-      } else if (mode === "left") {
-        lastEyeTechniqueNote = "Right eye closed: you are viewing the left eyepiece. Turn the Left Diopter Ring (not focus knobs) until sharp.";
-      } else {
-        lastEyeTechniqueNote = "";
-      }
-      updateUI();
-    }
-
-    function handleFocusAdjustment(source) {
-      if (state.eyeMode === "both") {
-        lastEyeTechniqueNote =
-          "Tip: You adjusted focus with both eyes open. Close your LEFT eye first to focus the right eyepiece cleanly.";
-      } else if (state.eyeMode === "left") {
-        lastEyeTechniqueNote =
-          "Check your eye closure: right eye is closed (left eyepiece active). Close your LEFT eye to focus the right eyepiece, and use the Left Diopter Ring for the left eye.";
-      } else if (source === "fine" && Math.abs(state.coarseFocus - state.targetFocusPlane) > 3.0) {
-        lastEyeTechniqueNote =
-          "Left eye closed: Coarse Focus is far from the specimen plane — bring Coarse Focus closer first, then refine with Fine Focus.";
-      } else {
-        lastEyeTechniqueNote = "";
-      }
-      updateUI();
-    }
-
-    function handleDiopterAdjustment() {
-      if (state.eyeMode === "both") {
-        lastEyeTechniqueNote =
-          "Tip: You turned the left diopter ring with both eyes open. Close your RIGHT eye to isolate and sharpen the left eyepiece.";
-      } else if (state.eyeMode === "right") {
-        lastEyeTechniqueNote =
-          "Check your eye closure: left eye is closed (right eyepiece active). Close your RIGHT eye when adjusting the Left Diopter Ring.";
-      } else {
-        lastEyeTechniqueNote = "";
-      }
-      updateUI();
-    }
-
-    function randomizeScenario() {
-      state.wearingGlasses = Math.random() < 0.5;
-
-      const shadeOptions = ["inward", "outward", "missing"];
-      state.shadePosition = shadeOptions[Math.floor(Math.random() * shadeOptions.length)];
-
-      const ipdChoices = [52.0, 54.5, 57.0, 66.5, 69.0, 71.5];
-      state.targetIpd = ipdChoices[Math.floor(Math.random() * ipdChoices.length)];
-      const offsetDir = Math.random() < 0.5 ? -1 : 1;
-      const offsetMag = 4.5 + Math.floor(Math.random() * 5) * 1.0;
-      state.ipd = Math.min(75, Math.max(48, Number((state.targetIpd + offsetDir * offsetMag).toFixed(1))));
-
-      const focusChoices = [-5.5, -3.5, 3.0, 5.0, 6.5];
-      state.targetFocusPlane = focusChoices[Math.floor(Math.random() * focusChoices.length)];
-
-      const eyeDiffChoices = [-2.25, -1.5, -1.0, 1.25, 1.75, 2.5];
-      state.eyeDiff = eyeDiffChoices[Math.floor(Math.random() * eyeDiffChoices.length)];
-
-      state.coarseFocus = Number((state.targetFocusPlane + (Math.random() < 0.5 ? -4.5 : 4.0)).toFixed(1));
-      state.fineFocus = Number(((Math.random() - 0.5) * 2.4).toFixed(2));
-      state.diopter = Number((state.eyeDiff + (Math.random() < 0.5 ? -2.0 : 2.25)).toFixed(2));
-
-      state.eyeMode = "both";
-      lastEyeTechniqueNote = "New randomized scenario: inspect the image, decide which eye to close for 4.3, and align all ocular settings.";
-      updateUI();
-    }
-
-    function resetToOptimal() {
-      state.shadePosition = state.wearingGlasses ? "inward" : "outward";
-      state.ipd = state.targetIpd;
-      state.coarseFocus = state.targetFocusPlane;
-      state.fineFocus = 0.0;
-      state.diopter = state.eyeDiff;
-      state.eyeMode = "both";
-      lastEyeTechniqueNote = "";
-      updateUI();
-    }
-
-    function drawPhysicalHeadCanvas() {
-      const canvas = els.physicalCanvas;
-      if (!canvas) return;
-      const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
-      const width = Math.max(260, Math.floor(rect.width));
-      const height = Math.max(130, Math.floor(rect.height));
-
-      if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
-        canvas.width = width * dpr;
-        canvas.height = height * dpr;
-      }
-
-      const ctx = canvas.getContext("2d");
-      ctx.save();
-      ctx.scale(dpr, dpr);
-      ctx.clearRect(0, 0, width, height);
-
-      ctx.fillStyle = "#090d16";
-      ctx.fillRect(0, 0, width, height);
-
-      const leftSectionW = width * 0.66;
-      const rightSectionX = leftSectionW;
-      const rightSectionW = width - leftSectionW;
-
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.18)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(rightSectionX, 14);
-      ctx.lineTo(rightSectionX, height - 14);
-      ctx.stroke();
-
-      const centerX = leftSectionW * 0.5;
-      const ipdNormalized = (state.ipd - 48) / (75 - 48);
-      const maxSpread = Math.min(leftSectionW * 0.24, 72);
-      const minSpread = Math.min(leftSectionW * 0.11, 32);
-      const halfSep = minSpread + ipdNormalized * (maxSpread - minSpread);
-
-      const leftTubeX = centerX - halfSep;
-      const rightTubeX = centerX + halfSep;
-      const baseY = height * 0.78;
-      const tubeW = Math.max(22, Math.min(34, width * 0.055));
-      const tubeH = Math.max(30, Math.min(46, height * 0.28));
-
-      ctx.fillStyle = "#1e293b";
-      ctx.strokeStyle = "#475569";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.roundRect(centerX - 18, baseY - 12, 36, 22, 6);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.strokeStyle = "#64748b";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(leftTubeX, baseY - 4);
-      ctx.lineTo(rightTubeX, baseY - 4);
-      ctx.stroke();
-
-      function drawEyepiece(x, isLeft) {
-        ctx.fillStyle = "#334155";
-        ctx.strokeStyle = "#94a3b8";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.roundRect(x - tubeW / 2, baseY - tubeH, tubeW, tubeH, 4);
-        ctx.fill();
-        ctx.stroke();
-
-        if (isLeft) {
-          const diopterShift = (state.diopter / 5) * 4;
-          ctx.fillStyle = "#0f766e";
-          ctx.fillRect(x - tubeW / 2 - 1, baseY - tubeH * 0.65 + diopterShift, tubeW + 2, 7);
-          ctx.fillStyle = "#e2e8f0";
-          ctx.font = "bold 9px Inter, sans-serif";
-          ctx.textAlign = "center";
-          ctx.fillText("DIOPTER", x, baseY - 5);
+          // Not wearing glasses
+          if (state.shadePosition === "outward") {
+            shadeStatus = "optimal";
+            glareLevel = 0.05;
+            vignetteClip = 0.0;
+            smudgeLevel = 0.02;
+            shadeMessage =
+              "No glasses + eye shades folded outward (up): blocks room glare, holds proper eye distance, and reduces eyelash/brow smudges.";
+          } else {
+            shadeStatus = "warning";
+            glareLevel = 0.48;
+            vignetteClip = 0.02;
+            smudgeLevel = 0.58;
+            shadeMessage =
+              "No glasses with eye shades folded DOWN washes out contrast with room light and brings eyelashes/brow too close to the lens.";
+            nextAction = "Fold eye shades OUTWARD (up) since you have no glasses";
+          }
         }
 
-        const topY = baseY - tubeH;
-        if (state.shadePosition === "outward") {
-          ctx.fillStyle = "#14b8a6";
-          ctx.beginPath();
-          ctx.roundRect(x - tubeW / 2 - 3, topY - 9, tubeW + 6, 9, 3);
-          ctx.fill();
-        } else if (state.shadePosition === "inward") {
-          ctx.fillStyle = "#38bdf8";
-          ctx.beginPath();
-          ctx.roundRect(x - tubeW / 2 + 2, topY - 4, tubeW - 4, 4, 2);
-          ctx.fill();
+        // 4.2 Interpupillary Distance (IPD)
+        const ipdDelta = Math.abs(state.ipd - state.targetIpd);
+        let ipdStatus = "optimal";
+        let ipdMessage = "";
+        if (ipdDelta <= 1.0) {
+          ipdStatus = "optimal";
+          ipdMessage = `IPD (${state.ipd.toFixed(1)} mm) matches your IPD (${state.targetIpd.toFixed(1)} mm): left and right circles merge into one single view.`;
+        } else if (ipdDelta <= 3.5) {
+          ipdStatus = "warning";
+          ipdMessage = `IPD is ${ipdDelta.toFixed(1)} mm off (${state.ipd.toFixed(1)} vs ${state.targetIpd.toFixed(1)} mm): the two circular views are starting to separate.`;
+          if (!nextAction) nextAction = "Slide IPD closer to " + state.targetIpd.toFixed(1) + " mm";
         } else {
-          ctx.strokeStyle = "#f43f5e";
-          ctx.setLineDash([3, 2]);
-          ctx.strokeRect(x - tubeW / 2 - 2, topY - 6, tubeW + 4, 6);
-          ctx.setLineDash([]);
+          ipdStatus = "error";
+          ipdMessage = `IPD is off by ${ipdDelta.toFixed(1)} mm (${state.ipd.toFixed(1)} vs ${state.targetIpd.toFixed(1)} mm): you see two overlapping/double circles instead of one merged image.`;
+          if (!nextAction) nextAction = "Adjust IPD slider to " + state.targetIpd.toFixed(1) + " mm";
         }
 
-        ctx.fillStyle = "#cbd5e1";
-        ctx.font = "600 10px Inter, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(isLeft ? "Left (L)" : "Right (R)", x, height - 10);
-      }
+        // 4.3 Coarse/Fine Focus (Right Eye) & Left Diopter Ring
+        // Students must bring the right-eye view to the student's actual specimen focus plane
+        // rather than simply parking coarse/fine focus sliders at 0.0
+        const combinedRightFocusOffset = (state.coarseFocus + state.fineFocus * 2.2) - state.targetFocusPlane;
+        const rightBlurPx = Math.min(14, Math.abs(combinedRightFocusOffset) * 1.25);
 
-      drawEyepiece(leftTubeX, true);
-      drawEyepiece(rightTubeX, false);
+        // Left eye sharpness depends on how well the left diopter ring compensates for eyeDiff
+        // (plus any focus offset away from the specimen plane that shifts both ocular focal planes together)
+        const diopterError = state.eyeDiff - state.diopter;
+        const totalLeftError = diopterError + combinedRightFocusOffset * 0.35;
+        const leftBlurPx = Math.min(15, Math.abs(totalLeftError) * 3.4);
 
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "600 10px Inter, sans-serif";
-      ctx.textAlign = "left";
-      ctx.fillText(`Glasses: ${state.wearingGlasses ? "YES" : "NO"}`, 10, 18);
-      ctx.textAlign = "right";
-      ctx.fillText(`IPD ${state.ipd.toFixed(1)} mm`, leftSectionW - 10, 18);
+        let diopterStatus = "optimal";
+        let diopterMessage = "";
+        const rightSharp = Math.abs(combinedRightFocusOffset) <= 0.75;
+        const leftSharp = Math.abs(diopterError) <= 0.45;
 
-      const knobCenterX = rightSectionX + rightSectionW * 0.5;
-      const coarseY = height * 0.43;
-      const fineY = height * 0.74;
-      const coarseRadius = Math.min(18, rightSectionW * 0.17);
-      const fineRadius = coarseRadius * 0.62;
-
-      const totalFocus = state.coarseFocus + state.fineFocus * 0.4;
-      const angle = (totalFocus / 10) * Math.PI * 1.5;
-
-      function drawKnob(ky, kr, label, color) {
-        ctx.beginPath();
-        ctx.arc(knobCenterX, ky, kr, 0, Math.PI * 2);
-        ctx.fillStyle = "#1e293b";
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = color;
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(knobCenterX, ky);
-        ctx.lineTo(knobCenterX + Math.cos(angle) * (kr - 3), ky + Math.sin(angle) * (kr - 3));
-        ctx.strokeStyle = "#f8fafc";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        ctx.fillStyle = "#cbd5e1";
-        ctx.font = "600 9px Inter, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(label, knobCenterX, ky + kr + 11);
-      }
-
-      drawKnob(coarseY, coarseRadius, "Coarse", "#38bdf8");
-      drawKnob(fineY, fineRadius, "Fine", "#2dd4bf");
-
-      ctx.restore();
-    }
-
-    function drawMicroscopeView(evalResult) {
-      const canvas = els.microscopeCanvas;
-      if (!canvas) return;
-      const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
-      const width = Math.max(240, Math.floor(rect.width));
-      const height = Math.max(220, Math.floor(rect.height));
-
-      if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
-        canvas.width = width * dpr;
-        canvas.height = height * dpr;
-      }
-
-      const ctx = canvas.getContext("2d");
-      ctx.save();
-      ctx.scale(dpr, dpr);
-      ctx.clearRect(0, 0, width, height);
-
-      ctx.fillStyle = "#050811";
-      ctx.fillRect(0, 0, width, height);
-
-      const centerX = width / 2;
-      const centerY = height / 2;
-      const radiusScale = width < 480 ? 0.41 : 0.35;
-      const baseRadius = Math.min(width, height) * radiusScale;
-
-      const totalFocus = state.coarseFocus + state.fineFocus * 0.4;
-      const rightFocusBlurPx = Math.min(14, Math.abs(totalFocus - state.targetFocusPlane) * 2.1);
-
-      const effectiveLeftFocus = totalFocus + (state.diopter - state.eyeDiff);
-      const leftFocusBlurPx = Math.min(14, Math.abs(effectiveLeftFocus - state.targetFocusPlane) * 2.1);
-
-      let shadeRadiusFactor = 1.0;
-      let vignetteStrength = 0.25;
-      let glareAlpha = 0.0;
-
-      if (state.shadePosition === "inward") {
-        if (state.wearingGlasses) {
-          shadeRadiusFactor = 0.98;
-          vignetteStrength = 0.24;
-          glareAlpha = 0.02;
+        if (rightSharp && leftSharp) {
+          diopterStatus = "optimal";
+          diopterMessage =
+            `Right focus is dialed to this slide's focal plane (${state.targetFocusPlane >= 0 ? "+" : ""}${state.targetFocusPlane.toFixed(1)}) and left diopter (${state.diopter >= 0 ? "+" : ""}${state.diopter.toFixed(2)} D) matches your left-eye difference: sharp in both eyes.`;
+        } else if (!rightSharp && leftSharp) {
+          diopterStatus = "warning";
+          diopterMessage =
+            "Left diopter matches your eye difference, but Coarse/Fine Focus is not yet on the specimen's focal plane—adjust focus knobs by looking at the right eyepiece.";
+          if (!nextAction) nextAction = "Adjust Coarse & Fine Focus until right eye is sharp";
         } else {
-          shadeRadiusFactor = 0.95;
-          vignetteStrength = 0.32;
-          glareAlpha = 0.14;
+          diopterStatus = "error";
+          diopterMessage =
+            "Left diopter ring does not yet match your left-eye difference—the left view looks soft/unbalanced compared to the right.";
+          if (!nextAction) nextAction = "Turn Left Diopter Ring until left eye view is sharp";
         }
-      } else if (state.shadePosition === "outward") {
-        if (!state.wearingGlasses) {
-          shadeRadiusFactor = 0.98;
-          vignetteStrength = 0.25;
-          glareAlpha = 0.01;
-        } else {
-          shadeRadiusFactor = 0.80;
-          vignetteStrength = 0.62;
-          glareAlpha = 0.06;
+
+        if (!nextAction) {
+          nextAction = "All ocular settings are aligned";
         }
-      } else {
-        shadeRadiusFactor = 0.92;
-        vignetteStrength = 0.42;
-        glareAlpha = 0.16;
+
+        let overallStatus = "optimal";
+        if (shadeStatus === "error" || ipdStatus === "error" || diopterStatus === "error") {
+          overallStatus = "error";
+        } else if (shadeStatus === "warning" || ipdStatus === "warning" || diopterStatus === "warning") {
+          overallStatus = "warning";
+        }
+
+        return {
+          shadeStatus,
+          shadeMessage,
+          glareLevel,
+          vignetteClip,
+          smudgeLevel,
+          ipdStatus,
+          ipdMessage,
+          ipdDelta,
+          diopterStatus,
+          diopterMessage,
+          rightBlurPx,
+          leftBlurPx,
+          rightSharp,
+          leftSharp,
+          nextAction,
+          overallStatus
+        };
       }
 
-      const circleRadius = baseRadius * shadeRadiusFactor;
+      /**
+       * Draws a single circular ocular field in the live microscope view
+       */
+      function drawSingleOcularField(cx, cy, radius, blurPx, opt) {
+        const effectiveRadius = Math.max(24, radius * (1 - opt.vignetteClip * 0.58));
 
-      function drawSingleEyeDisc(cx, cy, radius, blurPx, labelText, tintOverlay) {
         ctx.save();
         ctx.beginPath();
-        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.arc(cx, cy, effectiveRadius, 0, Math.PI * 2);
         ctx.clip();
 
-        ctx.filter = blurPx > 0.2 ? `blur(${blurPx.toFixed(1)}px)` : "none";
-        const drawSize = radius * 2.35;
-        const panX = (state.ipd - state.targetIpd) * 1.4;
+        ctx.save();
+        ctx.filter = blurPx > 0.25 ? `blur(${blurPx.toFixed(2)}px)` : "none";
+        const drawSize = effectiveRadius * 2.15;
         ctx.drawImage(
-          specimenBuffer,
-          cx - drawSize / 2 + (labelText === "L" ? -panX * 0.35 : panX * 0.35),
+          specimenCanvas,
+          cx - drawSize / 2,
           cy - drawSize / 2,
           drawSize,
           drawSize
         );
-        ctx.filter = "none";
+        ctx.restore();
 
-        const vig = ctx.createRadialGradient(cx, cy, radius * 0.45, cx, cy, radius);
-        vig.addColorStop(0, "rgba(0,0,0,0)");
-        vig.addColorStop(1, `rgba(2, 6, 23, ${vignetteStrength})`);
-        ctx.fillStyle = vig;
-        ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
-
-        if (glareAlpha > 0.01) {
-          const glare = ctx.createLinearGradient(cx - radius, cy - radius, cx + radius, cy + radius);
-          glare.addColorStop(0, `rgba(255, 250, 220, ${glareAlpha})`);
-          glare.addColorStop(0.5, "rgba(255, 255, 255, 0)");
-          glare.addColorStop(1, `rgba(224, 242, 254, ${glareAlpha * 0.7})`);
-          ctx.fillStyle = glare;
-          ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+        // Ambient room glare / washout
+        if (opt.glareLevel > 0.07) {
+          const glareGrad = ctx.createLinearGradient(
+            cx - effectiveRadius,
+            cy - effectiveRadius,
+            cx + effectiveRadius * 0.8,
+            cy + effectiveRadius * 0.8
+          );
+          glareGrad.addColorStop(0, `rgba(255, 253, 232, ${(opt.glareLevel * 0.72).toFixed(2)})`);
+          glareGrad.addColorStop(0.55, `rgba(255, 255, 255, ${(opt.glareLevel * 0.18).toFixed(2)})`);
+          glareGrad.addColorStop(1, `rgba(241, 245, 249, ${(opt.glareLevel * 0.42).toFixed(2)})`);
+          ctx.fillStyle = glareGrad;
+          ctx.fillRect(cx - effectiveRadius, cy - effectiveRadius, effectiveRadius * 2, effectiveRadius * 2);
         }
 
-        if (tintOverlay) {
-          ctx.fillStyle = tintOverlay;
-          ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+        // Eyelash / brow smudges near top edge when shades are folded down without glasses or missing
+        if (opt.smudgeLevel > 0.1) {
+          ctx.save();
+          ctx.strokeStyle = `rgba(30, 41, 59, ${(opt.smudgeLevel * 0.26).toFixed(2)})`;
+          ctx.lineWidth = 2;
+          for (let i = -3; i <= 3; i++) {
+            ctx.beginPath();
+            ctx.moveTo(cx + i * (effectiveRadius * 0.13), cy - effectiveRadius * 0.98);
+            ctx.quadraticCurveTo(
+              cx + i * (effectiveRadius * 0.15) + 3,
+              cy - effectiveRadius * 0.74,
+              cx + i * (effectiveRadius * 0.11),
+              cy - effectiveRadius * 0.56
+            );
+            ctx.stroke();
+          }
+          ctx.restore();
         }
+
+        // Vignette / dark tunnel edge when glasses + shades folded UP restrict eye relief
+        const innerStop = opt.vignetteClip > 0.15 ? 0.45 : 0.7;
+        const vigGrad = ctx.createRadialGradient(
+          cx, cy, effectiveRadius * innerStop,
+          cx, cy, effectiveRadius
+        );
+        vigGrad.addColorStop(0, "rgba(0, 0, 0, 0)");
+        vigGrad.addColorStop(0.82, opt.vignetteClip > 0.15 ? "rgba(2, 6, 23, 0.55)" : "rgba(2, 6, 23, 0.2)");
+        vigGrad.addColorStop(1, "rgba(2, 6, 23, 0.92)");
+        ctx.fillStyle = vigGrad;
+        ctx.fillRect(cx - effectiveRadius, cy - effectiveRadius, effectiveRadius * 2, effectiveRadius * 2);
 
         ctx.restore();
 
+        // Outer eyepiece rim
         ctx.beginPath();
-        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = evalResult.allOptimal ? "rgba(52, 211, 153, 0.75)" : "rgba(148, 163, 184, 0.55)";
+        ctx.arc(cx, cy, effectiveRadius, 0, Math.PI * 2);
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 4;
         ctx.stroke();
       }
 
-      if (state.eyeMode === "right") {
-        drawSingleEyeDisc(centerX, centerY, circleRadius, rightFocusBlurPx, "R", null);
-      } else if (state.eyeMode === "left") {
-        drawSingleEyeDisc(centerX, centerY, circleRadius, leftFocusBlurPx, "L", null);
-      } else {
-        const ipdDelta = state.ipd - state.targetIpd;
-        const separationPx = Math.min(circleRadius * 0.85, Math.abs(ipdDelta) * 5.2);
-        const sign = ipdDelta >= 0 ? 1 : -1;
+      /**
+       * Renders the live microscope eyepiece view
+       */
+      function renderEyepieceCanvas() {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        const width = Math.max(260, Math.floor(rect.width));
+        const height = Math.max(220, Math.floor(rect.height));
 
-        const leftCx = centerX - separationPx * 0.5 * sign;
-        const rightCx = centerX + separationPx * 0.5 * sign;
-
-        if (separationPx < 2.0) {
-          const avgBlur = Math.max(leftFocusBlurPx, rightFocusBlurPx);
-          drawSingleEyeDisc(centerX, centerY, circleRadius, avgBlur, "LR", null);
-        } else {
-          ctx.save();
-          ctx.globalCompositeOperation = "screen";
-          drawSingleEyeDisc(leftCx, centerY, circleRadius * 0.94, leftFocusBlurPx, "L", "rgba(56, 189, 248, 0.08)");
-          drawSingleEyeDisc(rightCx, centerY, circleRadius * 0.94, rightFocusBlurPx, "R", "rgba(45, 212, 191, 0.08)");
-          ctx.restore();
-
-          ctx.strokeStyle = "rgba(251, 191, 36, 0.55)";
-          ctx.lineWidth = 1.5;
-          ctx.setLineDash([5, 4]);
-          ctx.beginPath();
-          ctx.arc(leftCx, centerY, circleRadius * 0.94, 0, Math.PI * 2);
-          ctx.arc(rightCx, centerY, circleRadius * 0.94, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.setLineDash([]);
+        if (canvas.width !== Math.floor(width * dpr) || canvas.height !== Math.floor(height * dpr)) {
+          canvas.width = Math.floor(width * dpr);
+          canvas.height = Math.floor(height * dpr);
         }
-      }
 
-      ctx.restore();
-    }
+        ctx.save();
+        ctx.scale(dpr, dpr);
 
-    function updateUI() {
-      const opt = evaluateOculars();
+        ctx.fillStyle = "#090d16";
+        ctx.fillRect(0, 0, width, height);
 
-      if (state.wearingGlasses) {
-        els.assignedGlassesBadge.textContent = "Wearing Glasses";
-        els.assignedGlassesBadge.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-50 text-indigo-800 border border-indigo-200";
-        els.profileHint.innerHTML =
-          "<strong>Wearing Glasses:</strong> Gently roll the rubber eye shade <strong>inward (down)</strong> toward the eyepiece tube so it folds down flat.";
-      } else {
-        els.assignedGlassesBadge.textContent = "No Glasses";
-        els.assignedGlassesBadge.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-teal-50 text-teal-800 border border-teal-200";
-        els.profileHint.innerHTML =
-          "<strong>No Glasses:</strong> Gently roll the rubber eye shade <strong>outward (up)</strong> away from the eyepiece tube so it flips up.";
-      }
+        const opt = evaluateOculars();
+        const specBufferSize = Math.floor(Math.min(width, height) * 1.1);
+        renderFixedSpecimenBuffer(specBufferSize);
 
-      els.shadeButtons.forEach((btn) => {
-        const isSelected = btn.dataset.shade === state.shadePosition;
-        btn.setAttribute("aria-pressed", isSelected ? "true" : "false");
-        btn.className = isSelected
-          ? "shade-btn min-h-[54px] p-3 rounded-xl border-2 text-left transition cursor-pointer border-teal-600 bg-teal-50/70"
-          : "shade-btn min-h-[54px] p-3 rounded-xl border-2 text-left transition cursor-pointer border-slate-200 bg-white hover:border-slate-300";
-      });
+        const centerX = width / 2;
+        const centerY = height / 2;
+        const baseRadius = Math.min(width, height) * 0.35;
 
-      els.eyeModeButtons.forEach((btn) => {
-        const active = btn.dataset.eyeMode === state.eyeMode;
-        btn.setAttribute("aria-pressed", active ? "true" : "false");
-        if (btn.id && btn.id.startsWith("diopter-")) {
-          btn.className = active
-            ? "eye-mode-btn min-h-[48px] px-3 py-2 rounded-xl text-xs font-bold border-2 border-teal-600 bg-teal-50 text-teal-950 transition cursor-pointer text-left"
-            : "eye-mode-btn min-h-[48px] px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-800 hover:border-teal-500 transition cursor-pointer text-left";
+        if (state.eyeMode === "right") {
+          drawSingleOcularField(centerX, centerY, baseRadius * 1.05, opt.rightBlurPx, opt);
+        } else if (state.eyeMode === "left") {
+          drawSingleOcularField(centerX, centerY, baseRadius * 1.05, opt.leftBlurPx, opt);
         } else {
-          btn.className = active
-            ? "eye-mode-btn min-h-[40px] px-3 py-2 rounded-lg text-xs font-semibold bg-teal-600 text-white shadow-2xs transition cursor-pointer text-left sm:text-center"
-            : "eye-mode-btn min-h-[40px] px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-900 transition cursor-pointer text-left sm:text-center";
+          // Both eyes open: IPD difference shifts left and right circular fields apart/together
+          const ipdOffsetPx = ((state.ipd - state.targetIpd) / 27) * (baseRadius * 1.2);
+          const leftCx = centerX - ipdOffsetPx;
+          const rightCx = centerX + ipdOffsetPx;
+          const dualRadius = baseRadius * (Math.abs(ipdOffsetPx) > 5 ? 0.85 : 0.96);
+
+          if (Math.abs(ipdOffsetPx) < 1.5) {
+            drawSingleOcularField(centerX, centerY, dualRadius, opt.rightBlurPx, opt);
+            if (opt.leftBlurPx > 1.2) {
+              ctx.save();
+              ctx.globalAlpha = 0.42;
+              drawSingleOcularField(centerX + 4, centerY + 2, dualRadius, opt.leftBlurPx, opt);
+              ctx.restore();
+            }
+          } else {
+            ctx.save();
+            ctx.globalAlpha = 0.72;
+            drawSingleOcularField(leftCx, centerY, dualRadius, opt.leftBlurPx, opt);
+            drawSingleOcularField(rightCx, centerY, dualRadius, opt.rightBlurPx, opt);
+            ctx.restore();
+
+            ctx.save();
+            ctx.setLineDash([5, 5]);
+            ctx.strokeStyle = "rgba(251, 191, 36, 0.65)";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(leftCx, centerY, dualRadius * 0.98, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(rightCx, centerY, dualRadius * 0.98, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
         }
-      });
 
-      const modeTextMap = {
-        both: "Both Eyes Open",
-        right: "Left Eye Closed (Right Open)",
-        left: "Right Eye Closed (Left Open)"
-      };
-      els.activeEyeReadout.textContent = modeTextMap[state.eyeMode];
-      els.eyeClosurePill.textContent =
-        state.eyeMode === "both" ? "Both Open" : state.eyeMode === "right" ? "Left Closed" : "Right Closed";
-
-      if (state.eyeMode === "right") {
-        els.eyeClosureCueText.innerHTML =
-          "<strong>Left eye closed:</strong> looking through the <strong>right eyepiece</strong>. Adjust Coarse &amp; Fine Focus until sharp.";
-      } else if (state.eyeMode === "left") {
-        els.eyeClosureCueText.innerHTML =
-          "<strong>Right eye closed:</strong> looking through the <strong>left eyepiece</strong>. Turn the Left Diopter Ring until sharp.";
-      } else {
-        els.eyeClosureCueText.innerHTML =
-          "Both eyes open: close your <strong>left eye</strong> to focus the right eyepiece, or close your <strong>right eye</strong> to set the left diopter.";
+        ctx.restore();
       }
 
-      if (lastEyeTechniqueNote) {
-        els.eyeTechniqueWarning.textContent = lastEyeTechniqueNote;
-        els.eyeTechniqueWarning.classList.remove("hidden");
-      } else {
-        els.eyeTechniqueWarning.textContent = "";
-        els.eyeTechniqueWarning.classList.add("hidden");
+      /**
+       * Renders a physical front/side diagram of the binocular ocular head,
+       * showing IPD tube spacing, eye shade folding/missing state, left diopter ring ticks,
+       * and coarse/fine focus knob rotation.
+       */
+      function renderPhysicalHeadCanvas() {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = physicalCanvas.getBoundingClientRect();
+        const width = Math.max(280, Math.floor(rect.width));
+        const height = Math.max(150, Math.floor(rect.height));
+
+        if (physicalCanvas.width !== Math.floor(width * dpr) || physicalCanvas.height !== Math.floor(height * dpr)) {
+          physicalCanvas.width = Math.floor(width * dpr);
+          physicalCanvas.height = Math.floor(height * dpr);
+        }
+
+        const pctx = physicalCtx;
+        pctx.save();
+        pctx.scale(dpr, dpr);
+
+        pctx.fillStyle = "#090d16";
+        pctx.fillRect(0, 0, width, height);
+
+        const midX = width * 0.5;
+        // Map IPD (48mm..75mm) to horizontal separation between left and right ocular tubes
+        const ipdNorm = (state.ipd - 48) / (75 - 48); // 0 to 1
+        const minSpread = Math.min(width * 0.14, 48);
+        const maxSpread = Math.min(width * 0.28, 108);
+        const halfSpread = minSpread + ipdNorm * (maxSpread - minSpread);
+
+        const leftX = midX - halfSpread;
+        const rightX = midX + halfSpread;
+        const baseY = height * 0.78;
+        const tubeW = 34;
+        const tubeH = 44;
+
+        // Center bridge & IPD scale bar
+        pctx.fillStyle = "#1e293b";
+        pctx.fillRect(leftX, baseY - 12, rightX - leftX, 16);
+
+        pctx.strokeStyle = "#475569";
+        pctx.lineWidth = 1.5;
+        pctx.beginPath();
+        pctx.moveTo(midX - 55, baseY + 12);
+        pctx.lineTo(midX + 55, baseY + 12);
+        pctx.stroke();
+
+        // Helper to draw one ocular tube + rubber eye shade
+        function drawOcularTube(cx, isLeft) {
+          // Main metal/dark barrel
+          pctx.fillStyle = "#334155";
+          pctx.strokeStyle = "#64748b";
+          pctx.lineWidth = 1.5;
+          pctx.beginPath();
+          pctx.roundRect(cx - tubeW / 2, baseY - tubeH, tubeW, tubeH, 4);
+          pctx.fill();
+          pctx.stroke();
+
+          // Left eyepiece diopter ring indicator
+          if (isLeft) {
+            const diopterShift = (state.diopter / 5) * 5;
+            pctx.fillStyle = "#0d9488";
+            pctx.fillRect(cx - tubeW / 2 - 2, baseY - tubeH * 0.62 + diopterShift * 0.4, tubeW + 4, 8);
+            pctx.fillStyle = "#ccfbf1";
+            pctx.font = "bold 9px Inter, sans-serif";
+            pctx.textAlign = "center";
+            pctx.fillText("DIOPTER", cx, baseY - tubeH * 0.62 + diopterShift * 0.4 + 7);
+          }
+
+          // Top lens surface
+          pctx.fillStyle = "#93c5fd";
+          pctx.beginPath();
+          pctx.ellipse(cx, baseY - tubeH, tubeW * 0.38, 4, 0, 0, Math.PI * 2);
+          pctx.fill();
+
+          // Eye shade state: "inward" (folded down flat), "outward" (folded up/extended), "missing"
+          const topY = baseY - tubeH;
+          if (state.shadePosition === "inward") {
+            // Folded inward/down toward the tube (low collar)
+            pctx.fillStyle = "#0f172a";
+            pctx.strokeStyle = "#94a3b8";
+            pctx.beginPath();
+            pctx.roundRect(cx - tubeW * 0.56, topY - 3, tubeW * 1.12, 6, 2);
+            pctx.fill();
+            pctx.stroke();
+          } else if (state.shadePosition === "outward") {
+            // Folded outward/up away from tube (flared cup extending upward)
+            pctx.fillStyle = "#1e293b";
+            pctx.strokeStyle = "#cbd5e1";
+            pctx.beginPath();
+            pctx.moveTo(cx - tubeW * 0.48, topY);
+            pctx.lineTo(cx - tubeW * 0.66, topY - 16);
+            pctx.lineTo(cx + tubeW * 0.66, topY - 16);
+            pctx.lineTo(cx + tubeW * 0.48, topY);
+            pctx.closePath();
+            pctx.fill();
+            pctx.stroke();
+          } else {
+            // Missing shades: dashed indicator where rubber shade belongs
+            pctx.save();
+            pctx.setLineDash([3, 3]);
+            pctx.strokeStyle = "#f59e0b";
+            pctx.strokeRect(cx - tubeW * 0.55, topY - 14, tubeW * 1.1, 14);
+            pctx.restore();
+          }
+
+          // Eyepiece label
+          pctx.fillStyle = "#cbd5e1";
+          pctx.font = "600 10px Inter, sans-serif";
+          pctx.textAlign = "center";
+          pctx.fillText(isLeft ? "Left (L)" : "Right (R)", cx, baseY + 26);
+        }
+
+        drawOcularTube(leftX, true);
+        drawOcularTube(rightX, false);
+
+        // Coarse & Fine Focus Knob visual on right side of diagram
+        const knobX = Math.min(width - 42, rightX + tubeW + 26);
+        const knobY = baseY - 18;
+        const focusAngle = (state.coarseFocus / 10) * Math.PI * 0.8 + state.fineFocus * 0.4;
+
+        // Coarse knob
+        pctx.fillStyle = "#1e293b";
+        pctx.strokeStyle = "#64748b";
+        pctx.lineWidth = 2;
+        pctx.beginPath();
+        pctx.arc(knobX, knobY, 17, 0, Math.PI * 2);
+        pctx.fill();
+        pctx.stroke();
+
+        // Rotation tick on coarse knob
+        pctx.strokeStyle = "#2dd4bf";
+        pctx.lineWidth = 2.5;
+        pctx.beginPath();
+        pctx.moveTo(knobX, knobY);
+        pctx.lineTo(knobX + Math.cos(focusAngle) * 13, knobY + Math.sin(focusAngle) * 13);
+        pctx.stroke();
+
+        // Inner fine knob
+        pctx.fillStyle = "#334155";
+        pctx.beginPath();
+        pctx.arc(knobX, knobY, 8, 0, Math.PI * 2);
+        pctx.fill();
+
+        pctx.fillStyle = "#94a3b8";
+        pctx.font = "600 9px Inter, sans-serif";
+        pctx.textAlign = "center";
+        pctx.fillText("Focus Knobs", knobX, baseY + 26);
+
+        // Glasses indicator icon on top-left of hardware view
+        pctx.fillStyle = "#94a3b8";
+        pctx.font = "600 10px Inter, sans-serif";
+        pctx.textAlign = "left";
+        pctx.fillText(state.wearingGlasses ? "Glasses: ON" : "Glasses: OFF", 12, 18);
+
+        pctx.restore();
       }
 
-      els.ipdSlider.value = state.ipd;
-      els.ipdSlider.setAttribute("aria-valuenow", String(state.ipd));
-      els.ipdValue.textContent = `${state.ipd.toFixed(1)} mm`;
-      els.targetIpdValue.textContent = `${state.targetIpd.toFixed(1)} mm`;
-
-      els.coarseFocusSlider.value = state.coarseFocus;
-      els.coarseFocusSlider.setAttribute("aria-valuenow", String(state.coarseFocus));
-      els.coarseFocusValue.textContent = state.coarseFocus.toFixed(1);
-
-      els.fineFocusSlider.value = state.fineFocus;
-      els.fineFocusSlider.setAttribute("aria-valuenow", String(state.fineFocus));
-      els.fineFocusValue.textContent = state.fineFocus.toFixed(2);
-
-      const diopterFormatted = `${state.diopter >= 0 ? "+" : ""}${state.diopter.toFixed(2)} D`;
-      els.diopterSlider.value = state.diopter;
-      els.diopterSlider.setAttribute("aria-valuenow", String(state.diopter));
-      els.diopterValue.textContent = diopterFormatted;
-
-      function applyPill(el, status, okText, warnText, errText) {
-        el.className = "text-xs font-semibold px-2.5 py-1 rounded-full shrink-0 ";
+      function setBadgeStyle(el, status) {
+        el.classList.remove(
+          "bg-emerald-100", "text-emerald-800", "border-emerald-200",
+          "bg-amber-100", "text-amber-800", "border-amber-200",
+          "bg-rose-100", "text-rose-800", "border-rose-200"
+        );
         if (status === "optimal") {
-          el.textContent = okText;
-          el.className += "bg-emerald-100 text-emerald-800";
+          el.textContent = "Optimal";
+          el.classList.add("bg-emerald-100", "text-emerald-800");
         } else if (status === "warning") {
-          el.textContent = warnText;
-          el.className += "bg-amber-100 text-amber-900";
+          el.textContent = "Adjust";
+          el.classList.add("bg-amber-100", "text-amber-800");
         } else {
-          el.textContent = errText;
-          el.className += "bg-rose-100 text-rose-800";
+          el.textContent = "Off";
+          el.classList.add("bg-rose-100", "text-rose-800");
         }
       }
 
-      applyPill(els.shadeStatusPill, opt.shadeStatus, "Matched", "Check", "Mismatch");
-      applyPill(els.ipdStatusPill, opt.ipdStatus, "Merged", "Close", "Double");
-      applyPill(els.diopterStatusPill, opt.diopterStatus, "Balanced", "Tune", "Off");
-
-      function applyTabDot(dotEl, status) {
-        dotEl.className = "w-2.5 h-2.5 rounded-full shrink-0 ";
-        if (status === "optimal") dotEl.className += "bg-emerald-300";
-        else if (status === "warning") dotEl.className += "bg-amber-300";
-        else dotEl.className += "bg-rose-400";
+      function setTabDotStyle(dotEl, status, isActiveTab) {
+        dotEl.classList.remove("bg-emerald-400", "bg-emerald-200", "bg-amber-300", "bg-amber-400", "bg-rose-400", "bg-rose-200");
+        if (status === "optimal") {
+          dotEl.classList.add(isActiveTab ? "bg-emerald-200" : "bg-emerald-400");
+        } else if (status === "warning") {
+          dotEl.classList.add(isActiveTab ? "bg-amber-300" : "bg-amber-400");
+        } else {
+          dotEl.classList.add(isActiveTab ? "bg-rose-200" : "bg-rose-400");
+        }
       }
 
-      applyTabDot(els.tabDot41, opt.shadeStatus);
-      applyTabDot(els.tabDot42, opt.ipdStatus);
-      applyTabDot(els.tabDot43, opt.diopterStatus);
+      /**
+       * Syncs active setting tab, controls, labels, hardware diagram, and eyepiece view
+       */
+      function updateUI() {
+        // Active tab panel & button states (mobile-friendly single-setting focus)
+        settingTabButtons.forEach((btn) => {
+          const isActive = btn.dataset.settingTab === state.activeTab;
+          btn.setAttribute("aria-selected", isActive ? "true" : "false");
+          btn.className = isActive
+            ? "setting-tab-btn p-3 rounded-xl text-left transition cursor-pointer bg-teal-600 text-white shadow-xs"
+            : "setting-tab-btn p-3 rounded-xl text-left transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200/70";
+        });
 
-      els.overallBadge.className = "text-xs font-bold px-2.5 py-0.5 rounded-full border ";
-      if (opt.allOptimal) {
-        els.overallBadge.textContent = "Correct — Clear & Merged";
-        els.overallBadge.className += "bg-emerald-100 text-emerald-800 border-emerald-200";
-      } else if (opt.overallStatus === "warning") {
-        els.overallBadge.textContent = "Needs Adjustment";
-        els.overallBadge.className += "bg-amber-100 text-amber-900 border-amber-200";
-      } else {
-        els.overallBadge.textContent = "Misaligned View";
-        els.overallBadge.className += "bg-rose-100 text-rose-800 border-rose-200";
+        Object.keys(settingTabPanels).forEach((tabKey) => {
+          const panel = settingTabPanels[tabKey];
+          if (panel) {
+            panel.classList.toggle("hidden", tabKey !== state.activeTab);
+          }
+        });
+
+        // Randomly assigned eyewear status (read-only scenario prompt)
+        if (state.wearingGlasses) {
+          assignedGlassesBadge.textContent = "Wearing Glasses";
+          assignedGlassesBadge.className =
+            "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-50 text-indigo-800 border border-indigo-200";
+          profileHint.innerHTML =
+            "<strong>Assigned: Wearing Glasses.</strong> Check the eyepiece view and flip/fold the rubber eye shades <strong>inward (down)</strong> flat toward the tube to avoid dark tunnel edges.";
+        } else {
+          assignedGlassesBadge.textContent = "No Glasses";
+          assignedGlassesBadge.className =
+            "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-teal-50 text-teal-800 border border-teal-200";
+          profileHint.innerHTML =
+            "<strong>Assigned: No Glasses.</strong> Check the eyepiece view and flip/fold the rubber eye shades <strong>outward (up)</strong> away from the tube to block room glare and keep eyelashes/brow off the lens.";
+        }
+
+        // Shade buttons + slider
+        shadeButtons.forEach((btn) => {
+          const isSelected = btn.dataset.shade === state.shadePosition;
+          btn.className = isSelected
+            ? "shade-btn p-3 rounded-xl border-2 text-left transition cursor-pointer border-teal-600 bg-teal-50/70"
+            : "shade-btn p-3 rounded-xl border-2 text-left transition cursor-pointer border-slate-200 bg-white hover:border-slate-300";
+        });
+
+        // Eye mode buttons
+        eyeModeButtons.forEach((btn) => {
+          const active = btn.dataset.eyeMode === state.eyeMode;
+          btn.className = active
+            ? "eye-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white shadow-2xs transition cursor-pointer"
+            : "eye-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer";
+        });
+
+        // IPD & Focus & Diopter values
+        ipdSlider.value = state.ipd;
+        ipdValueEl.textContent = `${state.ipd.toFixed(1)} mm`;
+        targetIpdValueEl.textContent = `${state.targetIpd.toFixed(1)} mm`;
+
+        coarseFocusSlider.value = state.coarseFocus;
+        coarseFocusValueEl.textContent = `${state.coarseFocus >= 0 ? "+" : ""}${state.coarseFocus.toFixed(1)}`;
+
+        fineFocusSlider.value = state.fineFocus;
+        fineFocusValueEl.textContent = `${state.fineFocus >= 0 ? "+" : ""}${state.fineFocus.toFixed(2)}`;
+
+        diopterSlider.value = state.diopter;
+        diopterValueEl.textContent = `${state.diopter >= 0 ? "+" : ""}${state.diopter.toFixed(2)} D`;
+
+        const opt = evaluateOculars();
+
+        const rawFocusPos = state.coarseFocus + state.fineFocus * 2.2;
+        if (Math.abs(rawFocusPos - state.targetFocusPlane) <= 0.75) {
+          coarseStatusLabel.textContent = "On Plane";
+          coarseStatusLabel.className = "text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700";
+        } else {
+          coarseStatusLabel.textContent = rawFocusPos < state.targetFocusPlane ? "Stage Too High" : "Stage Too Low";
+          coarseStatusLabel.className = "text-xs font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700";
+        }
+
+        if (opt.rightSharp) {
+          focusStatusLabel.textContent = "Right Eye Sharp";
+          focusStatusLabel.className = "text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700";
+        } else {
+          focusStatusLabel.textContent = "Right Eye Blurry";
+          focusStatusLabel.className = "text-xs font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700";
+        }
+
+        if (opt.leftSharp) {
+          diopterStatusLabel.textContent = "Left Eye Sharp";
+          diopterStatusLabel.className = "text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700";
+        } else {
+          diopterStatusLabel.textContent = "Left Eye Off";
+          diopterStatusLabel.className = "text-xs font-bold px-2 py-0.5 rounded-md bg-rose-50 text-rose-700";
+        }
+
+        setBadgeStyle(badge41, opt.shadeStatus);
+        setBadgeStyle(badge42, opt.ipdStatus);
+        setBadgeStyle(badge43, opt.diopterStatus);
+
+        setTabDotStyle(tabDot41, opt.shadeStatus, state.activeTab === "4.1");
+        setTabDotStyle(tabDot42, opt.ipdStatus, state.activeTab === "4.2");
+        setTabDotStyle(tabDot43, opt.diopterStatus, state.activeTab === "4.3");
+
+        ocularViewportFrame.classList.remove("border-emerald-400", "border-transparent");
+        statusSummaryBox.classList.remove("bg-emerald-50", "border-emerald-300", "bg-slate-50", "border-slate-200");
+        if (opt.overallStatus === "optimal") {
+          allCorrectBanner.classList.remove("hidden");
+          ocularViewportFrame.classList.add("border-emerald-400");
+          statusSummaryBox.classList.add("bg-emerald-50", "border-emerald-300");
+        } else {
+          allCorrectBanner.classList.add("hidden");
+          ocularViewportFrame.classList.add("border-transparent");
+          statusSummaryBox.classList.add("bg-slate-50", "border-slate-200");
+        }
+
+        overallBadge.classList.remove(
+          "bg-emerald-100", "text-emerald-800",
+          "bg-amber-100", "text-amber-800",
+          "bg-rose-100", "text-rose-800"
+        );
+        if (opt.overallStatus === "optimal") {
+          overallBadge.textContent = "Correct — Clear & Merged";
+          overallBadge.classList.add("bg-emerald-100", "text-emerald-800");
+        } else if (opt.overallStatus === "warning") {
+          overallBadge.textContent = "Needs Adjustment";
+          overallBadge.classList.add("bg-amber-100", "text-amber-800");
+        } else {
+          overallBadge.textContent = "Misaligned View";
+          overallBadge.classList.add("bg-rose-100", "text-rose-800");
+        }
+
+        const modeTextMap = {
+          both: "Both Eyes Open",
+          right: "Left Eye Closed (Right Open)",
+          left: "Right Eye Closed (Left Open)"
+        };
+        hudEyeLabel.textContent = modeTextMap[state.eyeMode];
+        hudIpdLabel.textContent = `IPD: ${state.ipd.toFixed(1)} mm`;
+
+        physicalReadout.textContent = `Shades: ${SHADE_NAMES[state.shadePosition]} • IPD: ${state.ipd.toFixed(1)} mm • Diopter: ${state.diopter >= 0 ? "+" : ""}${state.diopter.toFixed(2)} D`;
+
+        hudStatusPill.classList.remove(
+          "bg-emerald-500/90", "text-slate-950",
+          "bg-amber-400/95",
+          "bg-rose-500/95", "text-white"
+        );
+        if (opt.overallStatus === "optimal") {
+          hudStatusPill.textContent = "Aligned";
+          hudStatusPill.classList.add("bg-emerald-500/90", "text-slate-950");
+        } else if (opt.overallStatus === "warning") {
+          hudStatusPill.textContent = "Adjust Slider";
+          hudStatusPill.classList.add("bg-amber-400/95", "text-slate-950");
+        } else {
+          hudStatusPill.textContent = "Check Setting";
+          hudStatusPill.classList.add("bg-rose-500/95", "text-white");
+        }
+
+        actionPromptText.textContent = opt.nextAction;
+
+        if (opt.overallStatus === "optimal") {
+          visualFeedbackText.textContent =
+            "Correct! Single merged circle, proper eye-shade fit for your glasses/no-glasses setup, and sharp focus in both eyes.";
+        } else {
+          const notes = [];
+          if (opt.shadeStatus !== "optimal") notes.push(opt.shadeMessage);
+          if (opt.ipdStatus !== "optimal") notes.push(opt.ipdMessage);
+          if (opt.diopterStatus !== "optimal") notes.push(opt.diopterMessage);
+          visualFeedbackText.textContent = notes.join(" ");
+        }
+
+        renderEyepieceCanvas();
+        renderPhysicalHeadCanvas();
       }
 
-      els.actionPromptText.textContent = opt.actionPrompt;
-      els.visualFeedbackText.textContent = opt.feedbackText;
-
-      els.hudEyeLabel.textContent = modeTextMap[state.eyeMode];
-      els.hudIpdLabel.textContent = `IPD: ${state.ipd.toFixed(1)} mm`;
-
-      if (opt.allOptimal) {
-        els.hudStatusPill.textContent = "Correct!";
-        els.hudStatusPill.className = "bg-emerald-400 text-slate-950 text-xs font-extrabold px-2.5 py-1.5 rounded-xl shadow-sm";
-        els.allCorrectBanner.classList.remove("hidden");
-        els.ocularViewportFrame.classList.remove("border-transparent");
-        els.ocularViewportFrame.classList.add("border-emerald-400");
-        els.mainWorkspaceCard.classList.remove("border-transparent");
-        els.mainWorkspaceCard.classList.add("border-emerald-500", "bg-emerald-50/60");
-        els.statusSummaryBox.classList.remove("bg-slate-50");
-        els.statusSummaryBox.classList.add("bg-emerald-50");
-      } else {
-        els.hudStatusPill.textContent = opt.overallStatus === "warning" ? "Adjust" : "Misaligned";
-        els.hudStatusPill.className =
-          opt.overallStatus === "warning"
-            ? "bg-amber-400 text-slate-950 text-xs font-bold px-2.5 py-1.5 rounded-xl shadow-sm"
-            : "bg-rose-500 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl shadow-sm";
-        els.allCorrectBanner.classList.add("hidden");
-        els.ocularViewportFrame.classList.remove("border-emerald-400");
-        els.ocularViewportFrame.classList.add("border-transparent");
-        els.mainWorkspaceCard.classList.remove("border-emerald-500", "bg-emerald-50/60");
-        els.mainWorkspaceCard.classList.add("border-transparent");
-        els.statusSummaryBox.classList.remove("bg-emerald-50");
-        els.statusSummaryBox.classList.add("bg-slate-50");
+      function resetOptimal() {
+        // Set every control to match the current student's individual eyes & focus plane
+        // rather than forcing sliders to an arbitrary center zero
+        state.ipd = state.targetIpd;
+        const clampedCoarse = Math.max(-10, Math.min(10, Math.round(state.targetFocusPlane * 2) / 2));
+        state.coarseFocus = clampedCoarse;
+        const remainder = (state.targetFocusPlane - clampedCoarse) / 2.2;
+        state.fineFocus = Math.max(-3, Math.min(3, Math.round(remainder * 10) / 10));
+        state.diopter = Math.max(-5, Math.min(5, Math.round(state.eyeDiff * 4) / 4));
+        state.eyeMode = "both";
+        state.shadePosition = state.wearingGlasses ? "inward" : "outward";
+        updateUI();
       }
 
-      els.physicalReadout.textContent = `Shades: ${SHADE_NAMES[state.shadePosition]} • IPD: ${state.ipd.toFixed(1)} mm • Diopter: ${diopterFormatted}`;
+      function pickNonCenterIpd() {
+        // Bias away from the exact 61–62 mm center so students match real anatomical spacing
+        let candidate = Math.round((51 + Math.random() * 21) * 2) / 2;
+        if (Math.abs(candidate - 61.5) < 2.0) {
+          candidate = candidate < 61.5 ? 57.5 : 65.5;
+        }
+        return candidate;
+      }
 
-      drawPhysicalHeadCanvas();
-      drawMicroscopeView(opt);
-    }
+      function randomizeMisalignment() {
+        state.wearingGlasses = Math.random() > 0.5;
+        state.targetIpd = pickNonCenterIpd();
 
-    els.shadeButtons.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.shadePosition = btn.dataset.shade;
+        // Ensure starting IPD is noticeably away from targetIpd and not parked in the middle
+        const ipdOffset = (Math.random() > 0.5 ? 1 : -1) * (5.5 + Math.random() * 6.5);
+        state.ipd = Math.min(75, Math.max(48, Math.round((state.targetIpd + ipdOffset) * 2) / 2));
+        if (Math.abs(state.ipd - state.targetIpd) < 3.0) {
+          state.ipd = state.targetIpd > 61.5 ? state.targetIpd - 5.5 : state.targetIpd + 5.5;
+        }
+
+        const idealShade = state.wearingGlasses ? "inward" : "outward";
+        const wrongShades = SHADE_ORDER.filter((s) => s !== idealShade);
+        state.shadePosition = wrongShades[Math.floor(Math.random() * wrongShades.length)];
+
+        // Pick a clear non-zero specimen focus plane (-6.5 to +6.5, avoiding near 0)
+        let focusPlane = Math.round(((Math.random() > 0.5 ? 1 : -1) * (2.5 + Math.random() * 4.0)) * 2) / 2;
+        state.targetFocusPlane = focusPlane;
+
+        // Pick a noticeable left-eye refractive difference (-2.75 to +2.75 D, avoiding near 0)
+        const diffSign = Math.random() > 0.5 ? 1 : -1;
+        state.eyeDiff = diffSign * (Math.round((1.0 + Math.random() * 1.75) * 4) / 4);
+
+        // Start focus & diopter away from their true targets
+        state.coarseFocus = Math.round(((Math.random() - 0.5) * 8) * 2) / 2;
+        state.fineFocus = Math.round(((Math.random() - 0.5) * 1.6) * 10) / 10;
+        if (Math.abs((state.coarseFocus + state.fineFocus * 2.2) - state.targetFocusPlane) < 2.2) {
+          state.coarseFocus = Math.max(-10, Math.min(10, -state.targetFocusPlane));
+        }
+
+        state.diopter = Math.round(((Math.random() - 0.5) * 3.0) * 4) / 4;
+        if (Math.abs(state.eyeDiff - state.diopter) < 0.85) {
+          state.diopter = Math.max(-5, Math.min(5, -state.eyeDiff));
+        }
+
+        state.eyeMode = "both";
+
+        lastEyeTechniqueNote = "";
+
+        updateUI();
+      }
+
+      // Event Listeners
+      settingTabButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.activeTab = btn.dataset.settingTab;
+          updateUI();
+        });
+      });
+
+      shadeButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.shadePosition = btn.dataset.shade;
+          updateUI();
+        });
+      });
+
+      ipdSlider.addEventListener("input", (e) => {
+        state.ipd = parseFloat(e.target.value);
         updateUI();
       });
-    });
 
-    els.tabButtons.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        setActiveTab(btn.dataset.settingTab);
+      btnNewTargetIpd.addEventListener("click", () => {
+        state.targetIpd = pickNonCenterIpd();
+        updateUI();
       });
-    });
 
-    els.eyeModeButtons.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        setEyeMode(btn.dataset.eyeMode);
+      coarseFocusSlider.addEventListener("input", (e) => {
+        state.coarseFocus = parseFloat(e.target.value);
+        if (state.eyeMode === "left") {
+          lastEyeTechniqueNote = "You have your right eye closed (viewing left eyepiece). Close your left eye instead when adjusting Coarse/Fine Focus.";
+        } else if (state.eyeMode === "both") {
+          lastEyeTechniqueNote = "Tip: Close your left eye first so you focus using the right eyepiece alone.";
+        } else {
+          lastEyeTechniqueNote = "";
+        }
+        updateUI();
       });
-    });
 
-    els.ipdSlider.addEventListener("input", (e) => {
-      state.ipd = parseFloat(e.target.value);
-      updateUI();
-    });
+      fineFocusSlider.addEventListener("input", (e) => {
+        state.fineFocus = parseFloat(e.target.value);
+        if (state.eyeMode === "left") {
+          lastEyeTechniqueNote = "You have your right eye closed (viewing left eyepiece). Close your left eye instead when adjusting Fine Focus.";
+        } else if (state.eyeMode === "both") {
+          lastEyeTechniqueNote = "Tip: Close your left eye first so you fine-focus using the right eyepiece alone.";
+        } else {
+          lastEyeTechniqueNote = "";
+        }
+        updateUI();
+      });
 
-    els.coarseFocusSlider.addEventListener("input", (e) => {
-      state.coarseFocus = parseFloat(e.target.value);
-      handleFocusAdjustment("coarse");
-    });
+      diopterSlider.addEventListener("input", (e) => {
+        state.diopter = parseFloat(e.target.value);
+        if (state.eyeMode !== "left") {
+          lastEyeTechniqueNote =
+            state.eyeMode === "right"
+              ? "You currently have your left eye closed—close your RIGHT eye instead so you can see the left eyepiece while turning the diopter ring!"
+              : "Both eyes are open—consciously close your RIGHT eye first to set the left diopter ring through the left eyepiece.";
+        } else {
+          lastEyeTechniqueNote = "";
+        }
+        updateUI();
+      });
 
-    els.fineFocusSlider.addEventListener("input", (e) => {
-      state.fineFocus = parseFloat(e.target.value);
-      handleFocusAdjustment("fine");
-    });
+      eyeModeButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.eyeMode = btn.dataset.eyeMode;
+          lastEyeTechniqueNote = "";
+          updateUI();
+        });
+      });
 
-    els.diopterSlider.addEventListener("input", (e) => {
-      state.diopter = parseFloat(e.target.value);
-      handleDiopterAdjustment();
-    });
+      btnRandomize.addEventListener("click", randomizeMisalignment);
+      btnReset.addEventListener("click", resetOptimal);
 
-    els.randomizeBtn.addEventListener("click", randomizeScenario);
-    els.resetOptimalBtn.addEventListener("click", resetToOptimal);
+      window.addEventListener("resize", () => {
+        renderEyepieceCanvas();
+        renderPhysicalHeadCanvas();
+      });
 
-    window.addEventListener("resize", () => {
-      drawPhysicalHeadCanvas();
-      drawMicroscopeView(evaluateOculars());
-    });
-
-    window.addEventListener("DOMContentLoaded", () => {
-      setActiveTab("4.1");
-      randomizeScenario();
-    });
+      // Start in a randomized misaligned state by default
+      randomizeMisalignment();
+    })();
   </script>
 </body>
 </html>
