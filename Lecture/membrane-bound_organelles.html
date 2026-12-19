@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BIOS 110 — Protein Targeting &amp; Systems Boundaries</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    :root {
+      --bg-canvas: #f8fafc;
+      --surface: #ffffff;
+      --ink-primary: #0f172a;
+      --ink-secondary: #475569;
+      --accent-teal: #0f766e;
+      --accent-indigo: #4338ca;
+      --accent-amber: #b45309;
+      --border-subtle: #e2e8f0;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      margin: 0;
+      padding: 0;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -28;
+      }
+    }
+
+    .flow-dash {
+      stroke-dasharray: 6 8;
+      animation: dashFlow 1.6s linear infinite;
+    }
+
+    .organelle-node {
+      cursor: pointer;
+      transition: transform 180ms ease, filter 180ms ease;
+    }
+
+    .organelle-node:hover {
+      filter: brightness(0.96);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-teal-100 selection:text-teal-900">
+  <div id="root"></div>
+
+  <!-- React & Babel Standalone for self-contained single-file execution -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+
+  <script>
+    window.addEventListener('error', function (event) {
+      var root = document.getElementById('root');
+      if (root && !root.dataset.mounted) {
+        root.innerHTML =
+          '<div style="max-width:720px;margin:32px auto;padding:20px;border:1px solid #fecaca;background:#fef2f2;color:#7f1d1d;border-radius:12px;font-family:Inter,system-ui,sans-serif">' +
+          '<div style="font-weight:700;margin-bottom:6px">Preview Runtime / Script Error</div>' +
+          '<pre style="white-space:pre-wrap;font-size:12px;margin:0">' +
+          (event.message || 'Unknown error') +
+          '</pre></div>';
+      }
+    });
+  </script>
+
+  <script type="text/babel" data-presets="react">
+    /** @jsxRuntime classic */
+    const { useState, useEffect, useMemo } = React;
+
+    // =========================================================================
+    // DATA & PEDAGOGICAL MODELS (BIOS 110 Curriculum)
+    // =========================================================================
+
+    const ORGANELLES = {
+      nucleus: {
+        id: 'nucleus',
+        name: 'Nucleus & Inner Envelope',
+        membership: 'nuclear',
+        badge: 'Linked, Technically Outside Endomembrane System',
+        summary: 'Houses linear eukaryotic DNA (euchromatin & heterochromatin) and the nucleolus (ribosome assembly).',
+        boundaryNote: 'While the outer nuclear envelope is continuous with the ER, the nucleoplasm, chromatin, and inner nuclear membrane are excluded from the strict endomembrane system.',
+        interactions: 'Exports mRNA via exportins/nuclear pores; imports NLS-tagged proteins via importins + Ran-GTP.'
+      },
+      er: {
+        id: 'er',
+        name: 'Rough & Smooth ER',
+        membership: 'endomembrane',
+        badge: 'Core Endomembrane System',
+        summary: 'Rough ER (ribosome-studded) co-translationally folds & glycosylates proteins; Smooth ER synthesizes lipids & detoxifies.',
+        boundaryNote: 'Directly continuous with the outer nuclear envelope membrane.',
+        interactions: 'Receives SRP-docked ribosomes; dispatches COPII transport vesicles to the Golgi cis face.'
+      },
+      ribosome: {
+        id: 'ribosome',
+        name: 'Ribosomes (Free vs. Bound)',
+        membership: 'shared',
+        badge: 'Macromolecular Workstations (Non-Membranous)',
+        summary: 'All mRNAs initiate on free ribosomes. Signal sequences recruit SRP to dock onto the ER; absence leaves translation cytoplasmic.',
+        boundaryNote: 'Ribosomes are ribonucleoprotein complexes, not membrane-bound organelles, so they bridge both cytosolic/nuclear and endomembrane routing.',
+        interactions: 'Free ribosomes synthesize cytoplasmic & NLS-nuclear proteins; ER-bound ribosomes feed the secretory/endomembrane pathway.'
+      },
+      golgi: {
+        id: 'golgi',
+        name: 'Golgi Apparatus (cis / trans)',
+        membership: 'endomembrane',
+        badge: 'Core Endomembrane System',
+        summary: 'Distribution & modification hub. Cis face receives ER vesicles; trans face sorts cargo using carbohydrate tags.',
+        boundaryNote: 'Membrane-bound stacks (cisternae) exchanging vesicles with ER, lysosomes, and plasma membrane.',
+        interactions: 'Adds/reads M6P (lysosomes), KDEL/retrieval signals (back to ER), and secretion tags (plasma membrane).'
+      },
+      lysosome: {
+        id: 'lysosome',
+        name: 'Lysosomes & Vacuoles',
+        membership: 'endomembrane',
+        badge: 'Core Endomembrane System',
+        summary: 'Acidic hydrolytic compartments for phagocytosis, autophagy, and receptor-mediated endocytosis.',
+        boundaryNote: 'Receives hydrolases tagged with Mannose-6-Phosphate (M6P) from the trans-Golgi.',
+        interactions: 'Integrates endocytic/autophagic cargo with Golgi-delivered digestive enzymes.'
+      },
+      plasma: {
+        id: 'plasma',
+        name: 'Plasma Membrane',
+        membership: 'endomembrane',
+        badge: 'Core Endomembrane System',
+        summary: 'Selective phospholipid boundary governing secretion (exocytosis), membrane protein insertion, and uptake.',
+        boundaryNote: 'Included in the endomembrane system because secretory vesicles fuse directly with it.',
+        interactions: 'Final destination for secreted proteins and transmembrane receptors routed through ER → Golgi.'
+      },
+      mitochondrion: {
+        id: 'mitochondrion',
+        name: 'Mitochondrion',
+        membership: 'shared',
+        badge: 'Outside the Endomembrane System',
+        summary: 'A double-membrane organelle that produces most of the cell’s ATP through cellular respiration.',
+        boundaryNote: 'Mitochondria are not part of the endomembrane system and have their own genome.',
+        interactions: 'Most mitochondrial proteins are synthesized on free ribosomes and imported from the cytosol; Golgi-to-mitochondrion vesicle delivery is not a standard route.'
+      }
+    };
+
+    const SYSTEM_LABS = [
+      {
+        id: 'nls',
+        number: '01',
+        title: 'Nuclear Transport',
+        tag: 'NLS + Importins + Ran-GTP',
+        accent: 'indigo',
+        systemContext: 'Nuclear Pore Complex (Outside strict endomembrane lumen)',
+        steps: [
+          {
+            label: 'Tag Recognition',
+            detail: 'A cytoplasmic protein carrying a Nuclear Localization Signal (NLS "zip code") binds an importin adaptor in the cytosol.',
+            moleculeState: 'Protein–NLS + Importin complex formed'
+          },
+          {
+            label: 'Pore Translocation',
+            detail: 'The importin–cargo complex traverses the nuclear pore complex (NPC) spanning the double nuclear envelope.',
+            moleculeState: 'Crossing NPC into nucleoplasm'
+          },
+          {
+            label: 'Ran-GTP Release',
+            detail: 'High nuclear Ran-GTP binds importin, triggering cargo release so the protein can act on chromatin.',
+            moleculeState: 'Cargo released; Importin–Ran-GTP exits'
+          },
+          {
+            label: 'GTP Hydrolysis Reset',
+            detail: 'In the cytoplasm, GTP is hydrolyzed to GDP; importin dissociates and is ready for another import cycle.',
+            moleculeState: 'Importin recycled to cytosol'
+          }
+        ]
+      },
+      {
+        id: 'srp',
+        number: '02',
+        title: 'Ribosome Routing',
+        tag: 'Signal Sequence + SRP',
+        accent: 'teal',
+        systemContext: 'Cytosol → Rough ER Translocon (Endomembrane entry)',
+        steps: [
+          {
+            label: 'Free Initiation',
+            detail: 'All eukaryotic mRNAs begin translation on free ribosomes in the cytosol.',
+            moleculeState: 'Nascent peptide emerging from free ribosome'
+          },
+          {
+            label: 'SRP Capture',
+            detail: 'If an N-terminal hydrophobic signal sequence emerges, the Signal Recognition Particle (SRP) binds and pauses elongation.',
+            moleculeState: 'SRP–ribosome arrest complex'
+          },
+          {
+            label: 'ER Docking',
+            detail: 'SRP binds the ER membrane SRP receptor, handing the ribosome to the translocon channel.',
+            moleculeState: 'Docked at Rough ER membrane'
+          },
+          {
+            label: 'Lumen Entry & Cleavage',
+            detail: 'SRP releases, translation resumes into the ER lumen, and signal peptidase cleaves the signal sequence.',
+            moleculeState: 'Folded/checked inside ER lumen'
+          }
+        ]
+      },
+      {
+        id: 'golgi',
+        number: '03',
+        title: 'Golgi Sorting',
+        tag: 'Carbohydrate Tags & Retrieval',
+        accent: 'amber',
+        systemContext: 'Cis → Trans Golgi Vesicle Dispatch',
+        routes: {
+          m6p: {
+            name: 'Mannose-6-Phosphate (M6P)',
+            destination: 'Lysosomes',
+            color: 'amber',
+            mechanism: 'Phosphorylated mannose tags bind M6P receptors at the trans-Golgi, budding clathrin-coated vesicles toward late endosomes/lysosomes.',
+            failureMode: 'Missing M6P causes acid hydrolases to be secreted outside the cell instead of degrading waste.'
+          },
+          retrieval: {
+            name: 'ER Retrieval Signal (e.g., KDEL)',
+            destination: 'Return to ER',
+            color: 'indigo',
+            mechanism: 'Escaped ER-resident chaperones or misfolded proteins are recognized by retrieval receptors and sent retrograde back to the ER.',
+            failureMode: 'Broken retrieval depletes ER folding chaperones, increasing unfolded protein stress.'
+          },
+          secretion: {
+            name: 'Secretion / PM Tag',
+            destination: 'Plasma Membrane / Exterior',
+            color: 'teal',
+            mechanism: 'Default or signal-sorted secretory vesicles transit the trans-Golgi and fuse with the plasma membrane via exocytosis.',
+            failureMode: 'Blocked vesicle fusion traps hormones, antibodies, or ECM proteins inside the cell.'
+          }
+        }
+      }
+    ];
+
+    const CHALLENGES = [
+      {
+        id: 'srp-mutation',
+        title: 'Scenario A: Mutated Signal Sequence',
+        prompt: 'A secreted hormone gene suffers a mutation that deletes its N-terminal signal sequence, leaving its internal folding domain intact. Where does the resulting polypeptide most likely accumulate?',
+        options: [
+          { id: 'cyto', label: 'In the cytoplasm (remains on free ribosomes)' },
+          { id: 'er-lumen', label: 'Trapped inside the Rough ER lumen' },
+          { id: 'lysosome', label: 'Misrouted directly into lysosomes' },
+          { id: 'nucleus', label: 'Imported into the nucleus via importins' }
+        ],
+        correctId: 'cyto',
+        brokenHandoff: 'Free ribosome → SRP → ER SRP receptor docking',
+        explanation: 'Without a signal sequence, SRP cannot recruit the ribosome to the ER membrane. Translation completes in the cytosol—even though the protein was "meant" to be secreted.'
+      },
+      {
+        id: 'ran-gap',
+        title: 'Scenario B: Blocking Ran-GTP Release Inside the Nucleus',
+        prompt: 'A drug prevents Ran-GTP from binding importin inside the nucleus, while NLS–importin binding and pore entry still occur. What happens to the systems connection?',
+        options: [
+          { id: 'stuck', label: 'Cargo enters the NPC but fails to dissociate efficiently in the nucleoplasm' },
+          { id: 'golgi', label: 'Cargo redirects into COPII vesicles toward the Golgi' },
+          { id: 'secreted', label: 'Cargo is exported across the plasma membrane' },
+          { id: 'no-effect', label: 'Nuclear import speeds up because GTP is conserved' }
+        ],
+        correctId: 'stuck',
+        brokenHandoff: 'Nuclear pore entry → Ran-GTP-mediated cargo release',
+        explanation: 'Ran-GTP acts as the nuclear release switch. Without it, importin cannot drop its NLS cargo, illustrating why nuclear transport is a regulated cycle rather than passive diffusion.'
+      },
+      {
+        id: 'm6p-loss',
+        title: 'Scenario C: Defective M6P Tagging in the Golgi',
+        prompt: 'A lysosomal protease successfully enters the Rough ER via SRP, folds, and reaches the Golgi, but cannot receive a Mannose-6-Phosphate (M6P) tag. What is the systems-level consequence?',
+        options: [
+          { id: 'secreted-out', label: 'The enzyme is hyper-secreted outside the cell instead of reaching lysosomes' },
+          { id: 'nuclear-import', label: 'The enzyme enters the nucleus through nuclear pores' },
+          { id: 'er-stay', label: 'It permanently halts translation on free ribosomes' },
+          { id: 'mito', label: 'It is imported into mitochondria via TOM/TIM' }
+        ],
+        correctId: 'secreted-out',
+        brokenHandoff: 'Trans-Golgi M6P receptor sorting → Lysosome delivery',
+        explanation: 'Entry into the ER/Golgi commits the protein to the endomembrane pathway, but losing the M6P address tag removes lysosome targeting—leading to default secretion.'
+      },
+      {
+        id: 'pulse-chase',
+        title: 'Scenario D: Pulse-Chase Timing & Systems Boundaries',
+        prompt: 'In a pulse-chase experiment with radiolabeled amino acids, you detect radioactivity in the Rough ER at 5 min, Golgi at 20 min, and outside the cell at 60 min. Which statement best reflects the systems boundary?',
+        options: [
+          { id: 'boundary', label: 'The tracer tracks endomembrane continuity (ER → vesicles → Golgi → PM), distinct from nuclear pore import' },
+          { id: 'nucleus-first', label: 'All secretory proteins must first be imported through nuclear pores before entering the ER' },
+          { id: 'free-only', label: 'Radioactivity in the ER proves the protein lacked a signal sequence' }
+        ],
+        correctId: 'boundary',
+        brokenHandoff: 'None (validates sequential vesicle handoffs)',
+        explanation: 'Pulse-chase resolves sequential compartments over time. Secretory proteins move through continuous/vesicular endomembrane compartments, whereas nuclear proteins cross nuclear pores.'
+      }
+    ];
+
+    // =========================================================================
+    // MAIN APP COMPONENT
+    // =========================================================================
+
+    function App() {
+      const [activeTab, setActiveTab] = useState('overview');
+      const [showBoundaryOverlay, setShowBoundaryOverlay] = useState(true);
+      const [selectedOrganelleId, setSelectedOrganelleId] = useState('er');
+
+      // Lab 1: Forward-only Nuclear Import (NLS / Importin / Ran-GTP)
+      const [nlsCargoHasTag, setNlsCargoHasTag] = useState(true);
+      const [nlsComparePkGfp, setNlsComparePkGfp] = useState(false);
+      const [nlsStep, setNlsStep] = useState(0); // 0..4 (5 biochemical steps)
+      const [nlsPlaying, setNlsPlaying] = useState(false);
+
+      // Lab 2: Forward-only Signal Hypothesis & Co-Translational Targeting
+      const [srpHasSignal, setSrpHasSignal] = useState(true);
+      const [srpStep, setSrpStep] = useState(0); // 0..4 (5 biochemical steps)
+      const [srpPlaying, setSrpPlaying] = useState(false);
+
+      // Lab 3: Forward-only Secretory Pathway & Golgi Sorting Tags (multi-cargo pulse)
+      const [pulseCargo, setPulseCargo] = useState([
+        { id: 'c1', tag: 'm6p', label: 'Cathepsin D', progress: 0 },
+        { id: 'c2', tag: 'secretion', label: 'Insulin', progress: 0.22 },
+        { id: 'c3', tag: 'retrieval', label: 'BiP/KDEL', progress: 0.45 }
+      ]);
+      const [golgiPlaying, setGolgiPlaying] = useState(true);
+      const [selectedTagDetail, setSelectedTagDetail] = useState('m6p');
+
+      // Challenge state
+      const [challengeIndex, setChallengeIndex] = useState(0);
+      const [selectedAnswers, setSelectedAnswers] = useState({});
+
+      // Animation tick for SVG cargo
+      const [animPhase, setAnimPhase] = useState(0);
+      useEffect(() => {
+        const timer = setInterval(() => {
+          setAnimPhase((p) => (p + 1) % 100);
+        }, 60);
+        return () => clearInterval(timer);
+      }, []);
+
+      // Forward-only autoplay for Nuclear Import Lab
+      useEffect(() => {
+        if (!nlsPlaying || activeTab !== 'nuclear') return;
+        const t = setInterval(() => {
+          setNlsStep((prev) => {
+            if (!nlsCargoHasTag) {
+              setNlsPlaying(false);
+              return 0;
+            }
+            if (prev >= 4) {
+              setNlsPlaying(false);
+              return 4;
+            }
+            return prev + 1;
+          });
+        }, 1600);
+        return () => clearInterval(t);
+      }, [nlsPlaying, nlsCargoHasTag, activeTab]);
+
+      // Forward-only autoplay for Signal Hypothesis Lab
+      useEffect(() => {
+        if (!srpPlaying || activeTab !== 'ribosome') return;
+        const t = setInterval(() => {
+          setSrpStep((prev) => {
+            if (!srpHasSignal) {
+              if (prev >= 2) {
+                setSrpPlaying(false);
+                return 2;
+              }
+              return prev + 1;
+            }
+            if (prev >= 4) {
+              setSrpPlaying(false);
+              return 4;
+            }
+            return prev + 1;
+          });
+        }, 1500);
+        return () => clearInterval(t);
+      }, [srpPlaying, srpHasSignal, activeTab]);
+
+      // Forward-only pulse trafficking in Golgi Lab
+      useEffect(() => {
+        if (!golgiPlaying || activeTab !== 'golgi') return;
+        const t = setInterval(() => {
+          setPulseCargo((items) =>
+            items.map((item) => {
+              const next = item.progress + 0.014;
+              return { ...item, progress: next > 1 ? 0 : next };
+            })
+          );
+        }, 60);
+        return () => clearInterval(t);
+      }, [golgiPlaying, activeTab]);
+
+      const addPulseCargo = (tag) => {
+        const labels = {
+          m6p: 'Hydrolase',
+          retrieval: 'Calreticulin',
+          secretion: 'Albumin'
+        };
+        setPulseCargo((prev) => [
+          ...prev.slice(-5),
+          {
+            id: `pulse-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            tag,
+            label: labels[tag] || 'Cargo',
+            progress: 0
+          }
+        ]);
+      };
+
+      const selectedOrganelle = ORGANELLES[selectedOrganelleId] || ORGANELLES.er;
+      const currentChallenge = CHALLENGES[challengeIndex];
+      const currentAnswer = selectedAnswers[currentChallenge.id];
+      const animationProgress = animPhase / 100;
+      const cubicPoint = (start, control1, control2, end, progress) => {
+        const inverse = 1 - progress;
+        return {
+          x: Math.pow(inverse, 3) * start[0] +
+            3 * Math.pow(inverse, 2) * progress * control1[0] +
+            3 * inverse * Math.pow(progress, 2) * control2[0] +
+            Math.pow(progress, 3) * end[0],
+          y: Math.pow(inverse, 3) * start[1] +
+            3 * Math.pow(inverse, 2) * progress * control1[1] +
+            3 * inverse * Math.pow(progress, 2) * control2[1] +
+            Math.pow(progress, 3) * end[1]
+        };
+      };
+      const erReturnVesicle = cubicPoint([552, 228], [530, 255], [490, 267], [462, 232], animationProgress);
+      const mitochondrionVesicle = cubicPoint([650, 150], [671, 133], [682, 111], [702, 104], animationProgress);
+
+      const score = useMemo(() => {
+        return CHALLENGES.reduce((acc, ch) => {
+          return acc + (selectedAnswers[ch.id] === ch.correctId ? 1 : 0);
+        }, 0);
+      }, [selectedAnswers]);
+
+      const handleAnswer = (optionId) => {
+        setSelectedAnswers((prev) => ({ ...prev, [currentChallenge.id]: optionId }));
+      };
+
+      const activeGolgiRoute = SYSTEM_LABS[2].routes[selectedTagDetail];
+
+      const nlsSteps = [
+        {
+          title: '1. NLS–Importin Binding (Cytosol)',
+          detail: 'Importin recognizes the basic NLS "zip code" on the cargo protein in the cytoplasm.',
+          energy: 'Pre-import assembly'
+        },
+        {
+          title: '2. NPC Translocation',
+          detail: 'The cargo–importin complex threads through FG-repeat meshwork across the double nuclear envelope.',
+          energy: 'Facilitated pore passage'
+        },
+        {
+          title: '3. Ran-GTP Release (Nucleoplasm)',
+          detail: 'Nuclear Ran-GTP binds importin allosterically, releasing the cargo protein to act on chromatin.',
+          energy: 'Ran-GTP gradient'
+        },
+        {
+          title: '4. Export of Importin–Ran-GTP',
+          detail: 'Importin remains bound to Ran-GTP as it exits back through the NPC into the cytoplasm.',
+          energy: 'Directional export'
+        },
+        {
+          title: '5. GTP Hydrolysis & Recycling',
+          detail: 'Cytosolic GAP stimulates GTP → GDP hydrolysis; importin dissociates for another forward round.',
+          energy: 'GTP hydrolysis locks direction'
+        }
+      ];
+
+      const srpSteps = [
+        {
+          title: '1. mRNA Codon Initiation',
+          detail: 'Small & large ribosomal subunits assemble on mRNA in the cytosol; N-terminus begins emerging.'
+        },
+        {
+          title: '2. Signal Sequence & SRP Capture',
+          detail: 'Hydrophobic N-terminal signal peptide binds SRP, pausing elongation until ER docking.'
+        },
+        {
+          title: '3. SRP Receptor Docking',
+          detail: 'SRP docks onto the ER membrane SRP receptor, aligning the ribosome with the Sec61 translocon.'
+        },
+        {
+          title: '4. Co-Translational Translocation',
+          detail: 'SRP releases; polypeptide threads into the ER lumen as codons are translated.'
+        },
+        {
+          title: '5. Signal Peptidase Cleavage',
+          detail: 'Signal peptidase cleaves the signal sequence inside the lumen; folding & glycosylation proceed.'
+        }
+      ];
+
+      const NAV_TABS = [
+        { id: 'overview', label: '1. Overview' },
+        { id: 'nuclear', label: '2. Nuclear Transport' },
+        { id: 'ribosome', label: '3. Ribosome Routing' },
+        { id: 'golgi', label: '4. Golgi Sorting' }
+      ];
+
+      return (
+        <div className="min-h-screen flex flex-col">
+          {/* Header */}
+          <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200">
+                    BIOS 110 • Systems Lab
+                  </span>
+                  <span className="text-xs text-slate-500 font-mono-code">Eukaryotic Routing &amp; Boundaries</span>
+                </div>
+                <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 mt-0.5">
+                  Protein Targeting &amp; Molecular Labeling Systems
+                </h1>
+              </div>
+
+              {/* Exactly 4 Top-Level Navigation Tabs */}
+              <nav aria-label="Primary systems tabs" className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                {NAV_TABS.map((tab) => {
+                  const isActive = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveTab(tab.id)}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                        isActive
+                          ? 'bg-white text-slate-900 shadow-sm border border-slate-200/80'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+          </header>
+
+          {/* Systems Boundary Banner */}
+          <section className="bg-gradient-to-r from-teal-50 via-white to-indigo-50 border-b border-slate-200">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="mt-0.5 shrink-0 w-6 h-6 rounded-md bg-amber-100 text-amber-800 flex items-center justify-center text-xs font-bold border border-amber-200">
+                  !
+                </div>
+                <p className="text-sm text-slate-700 leading-relaxed">
+                  <strong className="text-slate-900">Systems Nuance:</strong> Technically, the{' '}
+                  <span className="font-semibold text-indigo-700">nucleus</span> (inner envelope, chromatin, nucleolus) is{' '}
+                  <em>not</em> part of the strict endomembrane system. However, its{' '}
+                  <span className="font-semibold text-teal-800">outer nuclear envelope is continuous with the ER</span>, and
+                  mRNA export + NLS protein import constantly link both networks into one integrated routing system.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowBoundaryOverlay((v) => !v)}
+                  className={`px-3.5 py-2 rounded-lg text-sm font-medium border transition cursor-pointer flex items-center gap-2 ${
+                    showBoundaryOverlay
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                  }`}
+                >
+                  <span className={`w-2.5 h-2.5 rounded-full ${showBoundaryOverlay ? 'bg-teal-400' : 'bg-slate-400'}`} />
+                  Boundary Overlay: {showBoundaryOverlay ? 'ON' : 'OFF'}
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* Main Content */}
+          <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-8 flex-1">
+            {/* TAB 1: OVERVIEW (Systems Map + Inspector + Trace & Predict Challenge) */}
+            {activeTab === 'overview' && (
+              <>
+                <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h2 className="text-base font-semibold text-slate-900">Interactive Cell Systems Map</h2>
+                        <p className="text-xs text-slate-500">Click any compartment to inspect membership, boundary status, and handoffs.</p>
+                      </div>
+                      <div className="flex items-center gap-3 text-xs text-slate-600">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-3 h-3 rounded-sm bg-teal-500/20 border border-teal-600" />
+                          Endomembrane
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-3 h-3 rounded-sm bg-indigo-500/20 border border-indigo-600" />
+                          Nuclear
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="p-3 sm:p-5 bg-slate-50/60">
+                      <svg
+                        viewBox="0 0 820 450"
+                        className="w-full h-auto rounded-xl bg-white border border-slate-200"
+                        role="img"
+                        aria-label="Interactive eukaryotic cell map showing endomembrane system and nuclear transport boundaries"
+                      >
+                        <defs>
+                          <marker id="arrowTeal" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e" />
+                          </marker>
+                          <marker id="arrowIndigo" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#4338ca" />
+                          </marker>
+                          <marker id="arrowAmber" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309" />
+                          </marker>
+                          <marker id="arrowSlate" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+                          </marker>
+                        </defs>
+
+                        {/* Plasma Membrane outer boundary */}
+                        <g className="organelle-node" onClick={() => setSelectedOrganelleId('plasma')}>
+                          <rect
+                            x="18" y="18" width="784" height="414" rx="44"
+                            fill="#f8fafc"
+                            stroke={showBoundaryOverlay ? '#0f766e' : '#94a3b8'}
+                            strokeWidth={selectedOrganelleId === 'plasma' ? '5' : '3.5'}
+                          />
+                          <text x="410" y="42" textAnchor="middle" className="text-[11px] font-semibold fill-teal-800">
+                            Plasma Membrane (Endomembrane Boundary • Secretion &amp; Exocytosis)
+                          </text>
+                        </g>
+
+                        {showBoundaryOverlay && (
+                          <rect
+                            x="275" y="64" width="505" height="344" rx="24"
+                            fill="#ccfbf1" fillOpacity="0.22"
+                            stroke="#14b8a6" strokeDasharray="5 5" strokeWidth="1.5"
+                          />
+                        )}
+
+                        {showBoundaryOverlay && (
+                          <rect
+                            x="42" y="68" width="212" height="270" rx="24"
+                            fill="#e0e7ff" fillOpacity="0.35"
+                            stroke="#4f46e5" strokeDasharray="5 5" strokeWidth="1.5"
+                          />
+                        )}
+
+                        <path d="M 296 170 L 220 170" stroke="#4338ca" strokeWidth="2.5" markerEnd="url(#arrowIndigo)" />
+                        <path d="M 207 258 L 342 294" stroke="#4338ca" strokeWidth="2.5" className="flow-dash" markerEnd="url(#arrowIndigo)" />
+                        <text x="258" y="157" textAnchor="middle" className="text-[10px] font-semibold fill-indigo-700">NLS Import</text>
+                        <text x="258" y="186" textAnchor="middle" className="text-[9px] fill-indigo-700">Cytoplasm</text>
+                        <text x="252" y="252" textAnchor="middle" className="text-[10px] font-semibold fill-indigo-700">mRNA Export</text>
+
+                        <path d="M 365 290 L 365 246" stroke="#0f766e" strokeWidth="2.5" className="flow-dash" markerEnd="url(#arrowTeal)" />
+                        <text x="365" y="274" textAnchor="end" dx="-6" className="text-[10px] font-semibold fill-teal-800">SRP</text>
+
+                        <path d="M 465 185 L 542 185" stroke="#0f766e" strokeWidth="3" className="flow-dash" markerEnd="url(#arrowTeal)" />
+                        <text x="503" y="172" textAnchor="middle" className="text-[10px] font-semibold fill-teal-800">COPII</text>
+
+                        <path d="M 635 245 L 675 312" stroke="#b45309" strokeWidth="2.8" className="flow-dash" markerEnd="url(#arrowAmber)" />
+                        <text x="684" y="282" className="text-[10px] font-semibold fill-amber-800">M6P</text>
+
+                        <path d="M 655 185 L 796 185" stroke="#0f766e" strokeWidth="3" className="flow-dash" markerEnd="url(#arrowTeal)" />
+                        <path d="M 552 228 C 530 255 490 267 462 232" fill="none" stroke="#4338ca" strokeWidth="2.2" className="flow-dash" markerEnd="url(#arrowIndigo)" />
+                        <path d="M 650 150 C 671 133 682 111 702 104" fill="none" stroke="#64748b" strokeWidth="2.2" strokeDasharray="4 5" markerEnd="url(#arrowSlate)" />
+                        <text x="507" y="281" textAnchor="middle" className="text-[9px] font-semibold fill-indigo-700">ER Return</text>
+                        <text x="738" y="172" textAnchor="middle" className="text-[9px] font-semibold fill-teal-800">Plasma Membrane</text>
+                        <text x="746" y="137" textAnchor="middle" className="text-[8px] font-semibold fill-slate-600">Noncanonical / indirect</text>
+
+                        <circle cx={465 + animationProgress * 76} cy="185" r="5.5" fill="none" stroke="#0f766e" strokeWidth="2" />
+                        <circle cx={635 + animationProgress * 40} cy={245 + animationProgress * 67} r="5.5" fill="none" stroke="#b45309" strokeWidth="2" />
+                        <circle cx={655 + animationProgress * 141} cy="185" r="5.5" fill="none" stroke="#0f766e" strokeWidth="2" />
+                        <circle cx={erReturnVesicle.x} cy={erReturnVesicle.y} r="5.5" fill="none" stroke="#4338ca" strokeWidth="2" />
+                        <circle cx={mitochondrionVesicle.x} cy={mitochondrionVesicle.y} r="5.5" fill="none" stroke="#64748b" strokeWidth="2" />
+
+                        <g className="organelle-node" onClick={() => setSelectedOrganelleId('nucleus')}>
+                          <circle
+                            cx="148" cy="202" r="78"
+                            fill="#eef2ff" stroke="#4338ca"
+                            strokeWidth={selectedOrganelleId === 'nucleus' ? '4.5' : '2.5'}
+                          />
+                          <circle cx="148" cy="202" r="24" fill="#c7d2fe" stroke="#4338ca" strokeWidth="1.5" />
+                          <text x="148" y="156" textAnchor="middle" className="text-[12px] font-bold fill-indigo-950">Nucleus</text>
+                          <text x="148" y="206" textAnchor="middle" className="text-[9.5px] font-semibold fill-indigo-900">Nucleolus</text>
+                          <text x="148" y="256" textAnchor="middle" className="text-[9.5px] fill-indigo-700">Chromatin &amp; Pores</text>
+                        </g>
+
+                        <g className="organelle-node" onClick={() => setSelectedOrganelleId('er')}>
+                          <rect
+                            x="324" y="112" width="142" height="132" rx="22"
+                            fill="#f0fdfa" stroke="#0f766e"
+                            strokeWidth={selectedOrganelleId === 'er' ? '4.5' : '2.5'}
+                          />
+                          <path
+                            d="M 342 145 Q 395 130 448 145 M 342 175 Q 395 190 448 175 M 342 205 Q 395 190 448 205"
+                            fill="none" stroke="#14b8a6" strokeWidth="4" strokeLinecap="round"
+                          />
+                          {[356, 376, 396, 416, 436].map((x, index) => (
+                            <circle key={x} cx={x} cy={[201, 198, 197, 198, 201][index]} r="3.5" fill="#0f766e" stroke="#f0fdfa" strokeWidth="1" />
+                          ))}
+                          <text x="395" y="132" textAnchor="middle" className="text-[12px] font-bold fill-teal-950">Rough &amp; Smooth ER</text>
+                          <text x="395" y="232" textAnchor="middle" className="text-[9.5px] fill-teal-800">Continuous w/ Outer Envelope</text>
+                        </g>
+
+                        <g className="organelle-node" onClick={() => setSelectedOrganelleId('ribosome')}>
+                          <rect
+                            x="312" y="294" width="166" height="68" rx="16"
+                            fill="#ffffff" stroke="#64748b"
+                            strokeWidth={selectedOrganelleId === 'ribosome' ? '4' : '2'}
+                          />
+                          <circle cx="342" cy="320" r="6" fill="#334155" />
+                          <circle cx="360" cy="336" r="5" fill="#475569" />
+                          <text x="414" y="322" textAnchor="middle" className="text-[11px] font-bold fill-slate-900">Free Ribosomes</text>
+                          <text x="414" y="340" textAnchor="middle" className="text-[9.5px] fill-slate-600">Cytosolic / NLS Proteins</text>
+                        </g>
+
+                        <g className="organelle-node" onClick={() => setSelectedOrganelleId('golgi')}>
+                          <rect
+                            x="546" y="122" width="118" height="122" rx="22"
+                            fill="#fffbeb" stroke="#b45309"
+                            strokeWidth={selectedOrganelleId === 'golgi' ? '4.5' : '2.5'}
+                          />
+                          <g transform="translate(0 10) rotate(90 605 176)">
+                            <path
+                              d="M 564 152 Q 605 142 646 152 M 560 176 Q 605 166 650 176 M 564 200 Q 605 190 646 200"
+                              fill="none" stroke="#d97706" strokeWidth="5" strokeLinecap="round"
+                            />
+                          </g>
+                          <text x="605" y="135" textAnchor="middle" className="text-[12px] font-bold fill-amber-950">Golgi</text>
+                          <text x="558" y="180" textAnchor="middle" className="text-[9px] font-semibold fill-amber-900">cis</text>
+                          <text x="650" y="180" textAnchor="middle" className="text-[9px] font-semibold fill-amber-900">trans</text>
+                        </g>
+
+                        <g className="organelle-node" onClick={() => setSelectedOrganelleId('lysosome')}>
+                          <circle
+                            cx="704" cy="346" r="42"
+                            fill="#fef3c7" stroke="#b45309"
+                            strokeWidth={selectedOrganelleId === 'lysosome' ? '4.5' : '2.5'}
+                          />
+                          <text x="704" y="344" textAnchor="middle" className="text-[11px] font-bold fill-amber-950">Lysosome</text>
+                          <text x="704" y="360" textAnchor="middle" className="text-[9px] fill-amber-800">Hydrolases</text>
+                        </g>
+
+                        <g className="organelle-node" onClick={() => setSelectedOrganelleId('mitochondrion')}>
+                          <ellipse cx="740" cy="104" rx="38" ry="22" fill="#f1f5f9" stroke="#64748b" strokeWidth="2.5" />
+                          <path d="M 710 104 C 716 90 722 118 729 104 S 742 90 749 104 S 762 118 770 104" fill="none" stroke="#64748b" strokeWidth="2" />
+                          <text x="740" y="76" textAnchor="middle" className="text-[9px] font-bold fill-slate-700">Mitochondrion</text>
+                        </g>
+                      </svg>
+                    </div>
+                  </div>
+
+                  {/* Organelle Inspector */}
+                  <aside className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Inspector</span>
+                      <span
+                        className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
+                          selectedOrganelle.membership === 'endomembrane'
+                            ? 'bg-teal-50 text-teal-800 border-teal-200'
+                            : selectedOrganelle.membership === 'nuclear'
+                            ? 'bg-indigo-50 text-indigo-800 border-indigo-200'
+                            : 'bg-slate-100 text-slate-700 border-slate-200'
+                        }`}
+                      >
+                        {selectedOrganelle.badge}
+                      </span>
+                    </div>
+
+                    <div>
+                      <h3 className="text-lg font-bold text-slate-900">{selectedOrganelle.name}</h3>
+                      <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">{selectedOrganelle.summary}</p>
+                    </div>
+
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                      <div className="text-xs font-semibold text-slate-800">Boundary Classification</div>
+                      <p className="text-xs text-slate-600 leading-relaxed">{selectedOrganelle.boundaryNote}</p>
+                    </div>
+
+                    <div className="p-3.5 rounded-xl bg-teal-50/50 border border-teal-200/70 space-y-1.5">
+                      <div className="text-xs font-semibold text-teal-900">Key Systems Interactions</div>
+                      <p className="text-xs text-teal-800 leading-relaxed">{selectedOrganelle.interactions}</p>
+                    </div>
+
+                    <div className="pt-1 flex flex-wrap gap-1.5">
+                      {Object.keys(ORGANELLES).map((id) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => setSelectedOrganelleId(id)}
+                          className={`px-2.5 py-1 rounded-md text-xs font-medium border cursor-pointer transition ${
+                            selectedOrganelleId === id
+                              ? 'bg-slate-900 text-white border-slate-900'
+                              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          {ORGANELLES[id].name.split(' ')[0]}
+                        </button>
+                      ))}
+                    </div>
+                  </aside>
+                </section>
+
+                {/* SYSTEMS CONNECTION CHALLENGE ("TRACE & PREDICT" LAB) */}
+                <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                      <h2 className="text-lg font-bold text-slate-900">Trace &amp; Predict Systems Challenge</h2>
+                      <p className="text-xs text-slate-500">Diagnose which handoff breaks and predict where the protein ends up.</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-mono-code px-2.5 py-1 rounded-md bg-slate-100 text-slate-700">
+                        Score: {score}/{CHALLENGES.length}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {CHALLENGES.map((ch, idx) => {
+                      const answered = selectedAnswers[ch.id];
+                      const isCorrect = answered === ch.correctId;
+                      return (
+                        <button
+                          key={ch.id}
+                          type="button"
+                          onClick={() => setChallengeIndex(idx)}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition ${
+                            challengeIndex === idx
+                              ? 'bg-slate-900 text-white border-slate-900'
+                              : answered
+                              ? isCorrect
+                                ? 'bg-teal-50 text-teal-800 border-teal-300'
+                                : 'bg-rose-50 text-rose-800 border-rose-300'
+                              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          {ch.title.split(':')[0]}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-4">
+                    <div>
+                      <div className="text-sm font-bold text-slate-900">{currentChallenge.title}</div>
+                      <p className="text-sm text-slate-700 mt-1 leading-relaxed">{currentChallenge.prompt}</p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                      {currentChallenge.options.map((opt) => {
+                        const isSelected = currentAnswer === opt.id;
+                        const isRight = opt.id === currentChallenge.correctId;
+                        let style = 'bg-white text-slate-800 border-slate-300 hover:bg-slate-100';
+                        if (currentAnswer) {
+                          if (isRight) style = 'bg-teal-50 text-teal-950 border-teal-500 ring-1 ring-teal-500';
+                          else if (isSelected) style = 'bg-rose-50 text-rose-950 border-rose-400';
+                          else style = 'bg-white text-slate-500 border-slate-200 opacity-75';
+                        }
+
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => handleAnswer(opt.id)}
+                            className={`text-left p-3 rounded-xl border text-xs sm:text-sm font-medium cursor-pointer transition ${style}`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {currentAnswer && (
+                      <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-1.5">
+                        <div className="text-xs font-semibold text-slate-900">
+                          {currentAnswer === currentChallenge.correctId ? '✓ Systems Prediction Verified' : '✕ Diagnostic Feedback'}
+                          <span className="ml-2 font-mono-code text-slate-500 font-normal">
+                            Handoff: {currentChallenge.brokenHandoff}
+                          </span>
+                        </div>
+                        <p className="text-sm text-slate-700 leading-relaxed">{currentChallenge.explanation}</p>
+                      </div>
+                    )}
+                  </div>
+                </section>
+              </>
+            )}
+
+            {/* TAB 2: NUCLEAR TRANSPORT */}
+            {activeTab === 'nuclear' && (
+              <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900">Nuclear Transport Lab (NLS / Importin / Ran-GTP)</h2>
+                    <p className="text-xs text-slate-500">
+                      Forward-only biochemical cycle across the Nuclear Pore Complex—no reverse reaction buttons.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setNlsComparePkGfp((v) => !v)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition ${
+                        nlsComparePkGfp
+                          ? 'bg-indigo-600 text-white border-indigo-600'
+                          : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      {nlsComparePkGfp ? 'Hide PK–GFP Comparison' : 'Compare Pyruvate Kinase–GFP'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  <div className="lg:col-span-7 bg-slate-50 rounded-xl border border-slate-200 p-3">
+                    <svg viewBox="0 0 640 310" className="w-full h-auto rounded-lg bg-white border border-slate-200">
+                      <text x="20" y="24" className="text-[11px] font-bold fill-slate-700">CYTOPLASM (Low Ran-GTP / High Ran-GDP)</text>
+                      <text x="20" y="294" className="text-[11px] font-bold fill-indigo-900">NUCLEOPLASM (High Ran-GTP)</text>
+
+                      <rect x="0" y="112" width="640" height="14" fill="#c7d2fe" stroke="#4338ca" strokeWidth="1.5" />
+                      <rect x="0" y="168" width="640" height="14" fill="#a5b4fc" stroke="#4338ca" strokeWidth="1.5" />
+                      <rect x="0" y="126" width="640" height="42" fill="#eef2ff" fillOpacity="0.65" />
+
+                      <g transform="translate(265, 102)">
+                        <rect x="0" y="0" width="110" height="92" rx="14" fill="#ecfccb" stroke="#4d7c0f" strokeWidth="2.5" />
+                        <rect x="24" y="8" width="62" height="76" rx="8" fill="#ffffff" stroke="#65a30d" strokeWidth="1.5" strokeDasharray="4 3" />
+                        <path d="M 18 0 Q 6 -24 22 -38 M 55 0 Q 55 -28 50 -42 M 92 0 Q 104 -24 88 -38" fill="none" stroke="#65a30d" strokeWidth="2" />
+                        <path d="M 14 92 L 36 132 L 55 140 L 74 132 L 96 92" fill="none" stroke="#4d7c0f" strokeWidth="2.2" />
+                      </g>
+
+                      {nlsCargoHasTag ? (
+                        <g>
+                          <g
+                            transform={
+                              nlsStep === 0
+                                ? 'translate(135, 68)'
+                                : nlsStep === 1
+                                ? 'translate(320, 145)'
+                                : 'translate(185, 232)'
+                            }
+                          >
+                            <circle r="18" fill="#10b981" stroke="#065f46" strokeWidth="2" />
+                            <rect x="-24" y="-6" width="12" height="12" rx="3" fill="#f59e0b" />
+                            <text y="32" textAnchor="middle" className="text-[10px] font-semibold fill-emerald-900">Cargo+NLS</text>
+                          </g>
+
+                          <g
+                            transform={
+                              nlsStep === 0
+                                ? 'translate(185, 68)'
+                                : nlsStep === 1
+                                ? 'translate(345, 145)'
+                                : nlsStep === 2
+                                ? 'translate(320, 225)'
+                                : nlsStep === 3
+                                ? 'translate(475, 145)'
+                                : 'translate(515, 68)'
+                            }
+                          >
+                            <ellipse rx="22" ry="13" fill="#8b5cf6" stroke="#4c1d95" strokeWidth="2" />
+                            <text y="4" textAnchor="middle" className="text-[9px] font-bold fill-white">Imp</text>
+                            {nlsStep >= 2 && nlsStep <= 3 && <circle cx="24" cy="-8" r="10" fill="#4338ca" />}
+                            {nlsStep >= 2 && nlsStep <= 3 && <text x="24" y="-5" textAnchor="middle" className="text-[7px] font-bold fill-white">GTP</text>}
+                            {nlsStep === 4 && <circle cx="24" cy="-8" r="10" fill="#64748b" />}
+                            {nlsStep === 4 && <text x="24" y="-5" textAnchor="middle" className="text-[7px] font-bold fill-white">GDP</text>}
+                          </g>
+                        </g>
+                      ) : (
+                        <g transform="translate(175, 72)">
+                          <circle r="18" fill="#94a3b8" stroke="#475569" strokeWidth="2" />
+                          <text y="32" textAnchor="middle" className="text-[10px] font-semibold fill-slate-700">No NLS (Retained)</text>
+                        </g>
+                      )}
+                    </svg>
+                  </div>
+
+                  <div className="lg:col-span-5 space-y-4">
+                    <div className="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200">
+                      <button
+                        type="button"
+                        onClick={() => { setNlsCargoHasTag(true); setNlsStep(0); setNlsPlaying(false); }}
+                        className={`px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer ${
+                          nlsCargoHasTag ? 'bg-indigo-600 text-white' : 'text-slate-600'
+                        }`}
+                      >
+                        NLS+ Cargo
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setNlsCargoHasTag(false); setNlsStep(0); setNlsPlaying(false); }}
+                        className={`px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer ${
+                          !nlsCargoHasTag ? 'bg-slate-800 text-white' : 'text-slate-600'
+                        }`}
+                      >
+                        No NLS
+                      </button>
+                    </div>
+
+                    <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-indigo-950">{nlsSteps[nlsStep].title}</span>
+                        <span className="text-[11px] font-mono-code text-indigo-700">{nlsSteps[nlsStep].energy}</span>
+                      </div>
+                      <p className="text-xs sm:text-sm text-indigo-900 leading-relaxed">
+                        {nlsCargoHasTag
+                          ? nlsSteps[nlsStep].detail
+                          : 'Without an NLS tag, importin cannot bind the cargo protein, so it remains in the cytoplasm and does not enter the NPC.'}
+                      </p>
+                    </div>
+
+                    {/* Forward-only controls */}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setNlsPlaying((p) => !p)}
+                        disabled={!nlsCargoHasTag}
+                        className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-900 text-white disabled:opacity-40 cursor-pointer"
+                      >
+                        {nlsPlaying ? 'Pause' : 'Play Forward'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setNlsStep((s) => Math.min(4, s + 1))}
+                        disabled={!nlsCargoHasTag || nlsStep >= 4}
+                        className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white disabled:opacity-40 cursor-pointer"
+                      >
+                        Next Step →
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setNlsPlaying(false); setNlsStep(0); }}
+                        className="px-3.5 py-2 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer"
+                      >
+                        Reset to Start
+                      </button>
+                    </div>
+
+                    <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-950 leading-relaxed">
+                      <strong>Directionality Note:</strong> Ran-GTP/GDP hydrolysis across the nuclear envelope drives irreversible cycling—importin is not simply "reversed" backward with its cargo.
+                    </div>
+                  </div>
+                </div>
+
+                {nlsComparePkGfp && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                      <div className="text-xs font-mono-code font-semibold text-slate-600">Control: Pyruvate Kinase–GFP (No NLS)</div>
+                      <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                        Because pyruvate kinase is too large for passive diffusion and lacks an NLS, GFP fluorescence remains in the <strong>cytoplasm</strong> throughout a pulse-chase.
+                      </p>
+                    </div>
+                    <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-1.5">
+                      <div className="text-xs font-mono-code font-semibold text-indigo-700">Fusion: PK–GFP + NLS Tag</div>
+                      <p className="text-xs sm:text-sm text-indigo-950 leading-relaxed">
+                        Appending an NLS recruits importin in the cytosol and shifts GFP fluorescence into the <strong>nucleus</strong> over time—proving the NLS is both necessary and sufficient for nuclear import.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* TAB 3: RIBOSOME ROUTING */}
+            {activeTab === 'ribosome' && (
+              <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-6">
+                <div className="border-b border-slate-100 pb-4">
+                  <h2 className="text-lg font-bold text-slate-900">Ribosome Routing Lab (Signal Hypothesis)</h2>
+                  <p className="text-xs text-slate-500">
+                    Forward-only co-translational targeting: free initiation → SRP capture → ER docking → lumen translocation → cleavage.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  <div className="lg:col-span-7 bg-slate-50 rounded-xl border border-slate-200 p-3">
+                    <svg viewBox="0 0 640 300" className="w-full h-auto rounded-lg bg-white border border-slate-200">
+                      <text x="18" y="24" className="text-[11px] font-bold fill-slate-700">CYTOSOL</text>
+                      <text x="18" y="284" className="text-[11px] font-bold fill-teal-900">ROUGH ER LUMEN</text>
+
+                      <rect x="0" y="158" width="640" height="22" fill="#ccfbf1" stroke="#0f766e" strokeWidth="2" />
+                      <rect x="310" y="150" width="52" height="38" rx="6" fill="#6366f1" stroke="#312e81" strokeWidth="2" />
+                      <text x="336" y="204" textAnchor="middle" className="text-[9.5px] font-semibold fill-indigo-900">Translocon</text>
+
+                      <g
+                        className="organelle-node"
+                        onClick={() => {
+                          if (srpHasSignal && srpStep === 1) setSrpStep(2);
+                        }}
+                      >
+                        <rect x="372" y="148" width="38" height="24" rx="5" fill="#0d9488" stroke="#115e59" strokeWidth="1.5" />
+                        <text x="391" y="164" textAnchor="middle" className="text-[8px] font-bold fill-white">SRP-R</text>
+                      </g>
+
+                      <path
+                        d={srpHasSignal && srpStep >= 2 ? 'M 140 94 Q 336 82 520 96' : 'M 110 88 Q 280 76 470 92'}
+                        fill="none" stroke="#eab308" strokeWidth="5" strokeLinecap="round"
+                      />
+                      <text x="526" y="99" className="text-[10px] font-bold fill-amber-700">mRNA</text>
+
+                      <g transform={srpHasSignal && srpStep >= 2 ? 'translate(336, 108)' : 'translate(245, 102)'}>
+                        <ellipse rx="46" ry="24" fill="#f59e0b" stroke="#92400e" strokeWidth="2" />
+                        <ellipse cy="18" rx="34" ry="12" fill="#fbbf24" stroke="#92400e" strokeWidth="1.5" />
+                        <text y="4" textAnchor="middle" className="text-[10px] font-bold fill-amber-950">Ribosome</text>
+                      </g>
+
+                      {srpHasSignal && srpStep >= 1 && srpStep <= 2 && (
+                        <g transform={srpStep === 1 ? 'translate(290, 138)' : 'translate(376, 134)'}>
+                          <polygon points="-14,10 0,-14 14,10" fill="#10b981" stroke="#065f46" strokeWidth="1.8" />
+                          <text y="22" textAnchor="middle" className="text-[9px] font-bold fill-emerald-800">SRP</text>
+                        </g>
+                      )}
+
+                      {srpHasSignal ? (
+                        <path
+                          d={
+                            srpStep < 3
+                              ? 'M 265 124 Q 275 142 292 146'
+                              : srpStep === 3
+                              ? 'M 336 128 L 336 232 Q 354 252 372 224'
+                              : 'M 362 215 Q 382 248 408 228 Q 428 210 446 238'
+                          }
+                          fill="none" stroke="#16a34a" strokeWidth="4.5" strokeLinecap="round"
+                        />
+                      ) : (
+                        <path
+                          d={srpStep === 0 ? 'M 245 122 Q 255 136 266 138' : 'M 245 122 Q 210 155 170 142'}
+                          fill="none" stroke="#64748b" strokeWidth="4" strokeLinecap="round"
+                        />
+                      )}
+
+                      {srpHasSignal && srpStep === 4 && (
+                        <g transform="translate(316, 206)">
+                          <circle r="7" fill="#ef4444" />
+                          <text x="14" y="4" className="text-[9px] font-bold fill-rose-700">Signal cleaved</text>
+                        </g>
+                      )}
+                    </svg>
+                  </div>
+
+                  <div className="lg:col-span-5 space-y-4">
+                    <div className="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200">
+                      <button
+                        type="button"
+                        onClick={() => { setSrpHasSignal(true); setSrpStep(0); setSrpPlaying(false); }}
+                        className={`px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer ${
+                          srpHasSignal ? 'bg-teal-700 text-white' : 'text-slate-600'
+                        }`}
+                      >
+                        Signal Sequence+
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setSrpHasSignal(false); setSrpStep(0); setSrpPlaying(false); }}
+                        className={`px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer ${
+                          !srpHasSignal ? 'bg-slate-800 text-white' : 'text-slate-600'
+                        }`}
+                      >
+                        Cytosolic (No Signal)
+                      </button>
+                    </div>
+
+                    <div className="p-4 rounded-xl bg-teal-50/70 border border-teal-200 space-y-1.5">
+                      <div className="text-sm font-bold text-teal-950">
+                        {srpHasSignal ? srpSteps[srpStep].title : 'Cytosolic Free-Ribosome Fate'}
+                      </div>
+                      <p className="text-xs sm:text-sm text-teal-900 leading-relaxed">
+                        {srpHasSignal
+                          ? `${srpSteps[srpStep].detail}${srpStep === 1 ? ' (Tip: click SRP-R in the diagram or press Next Step.)' : ''}`
+                          : 'Without an N-terminal signal sequence, SRP does not recruit the ribosome to the ER. Translation finishes in the cytosol.'}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSrpPlaying((p) => !p)}
+                        className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer"
+                      >
+                        {srpPlaying ? 'Pause' : 'Play Forward'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSrpStep((s) => Math.min(srpHasSignal ? 4 : 2, s + 1))}
+                        disabled={srpStep >= (srpHasSignal ? 4 : 2)}
+                        className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-teal-700 text-white disabled:opacity-40 cursor-pointer"
+                      >
+                        Next Step →
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setSrpPlaying(false); setSrpStep(0); }}
+                        className="px-3.5 py-2 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer"
+                      >
+                        Reset to Start
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* TAB 4: GOLGI SORTING */}
+            {activeTab === 'golgi' && (
+              <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+                <div className="border-b border-slate-100 pb-4">
+                  <h2 className="text-lg font-bold text-slate-900">Golgi Sorting &amp; Vesicle Transport Lab</h2>
+                  <p className="text-xs text-slate-500">
+                    Forward-only cis → trans Golgi sorting with pulse-labeled cargo for M6P (lysosomes), secretion (plasma membrane), and ER retrieval.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => addPulseCargo('m6p')}
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-100 text-amber-950 border border-amber-300 hover:bg-amber-200 cursor-pointer"
+                    >
+                      + Pulse M6P (Lysosome)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => addPulseCargo('secretion')}
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-100 text-teal-950 border border-teal-300 hover:bg-teal-200 cursor-pointer"
+                    >
+                      + Pulse Secretion (PM)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => addPulseCargo('retrieval')}
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-100 text-indigo-950 border border-indigo-300 hover:bg-indigo-200 cursor-pointer"
+                    >
+                      + Pulse KDEL (Retrograde ER)
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setGolgiPlaying((p) => !p)}
+                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer"
+                    >
+                      {golgiPlaying ? 'Pause Pulse' : 'Play Forward'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPulseCargo([
+                          { id: 'r1', tag: 'm6p', label: 'Cathepsin D', progress: 0 },
+                          { id: 'r2', tag: 'secretion', label: 'Insulin', progress: 0 },
+                          { id: 'r3', tag: 'retrieval', label: 'BiP/KDEL', progress: 0 }
+                        ])
+                      }
+                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 cursor-pointer"
+                    >
+                      Reset to Start
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-slate-50 rounded-xl border border-slate-200 p-3">
+                  <svg viewBox="0 0 760 250" className="w-full h-auto rounded-lg bg-white border border-slate-200">
+                    <rect x="20" y="65" width="130" height="125" rx="16" fill="#f0fdfa" stroke="#0f766e" strokeWidth="2.2" />
+                    <text x="85" y="132" textAnchor="middle" className="text-[12px] font-bold fill-teal-950">ER Lumen</text>
+
+                    <rect x="285" y="55" width="145" height="145" rx="18" fill="#fffbeb" stroke="#b45309" strokeWidth="2.2" />
+                    <text x="357" y="78" textAnchor="middle" className="text-[11px] font-bold fill-amber-950">Golgi (cis → trans)</text>
+
+                    <rect x="575" y="24" width="160" height="62" rx="12" fill="#ccfbf1" stroke="#0f766e" strokeWidth="2" />
+                    <text x="655" y="59" textAnchor="middle" className="text-[11px] font-bold fill-teal-950">Plasma Membrane</text>
+
+                    <circle cx="655" cy="186" r="42" fill="#fef3c7" stroke="#b45309" strokeWidth="2" />
+                    <text x="655" y="190" textAnchor="middle" className="text-[11px] font-bold fill-amber-950">Lysosome</text>
+
+                    <path d="M 150 128 L 285 128" stroke="#94a3b8" strokeWidth="2.5" strokeDasharray="5 5" />
+                    <path d="M 430 96 L 575 56" stroke="#0f766e" strokeWidth="2.5" strokeDasharray="5 5" />
+                    <path d="M 430 162 L 615 184" stroke="#b45309" strokeWidth="2.5" strokeDasharray="5 5" />
+                    <path d="M 330 200 Q 220 242 120 190" stroke="#4338ca" strokeWidth="2.2" strokeDasharray="5 5" fill="none" />
+                    <text x="225" y="236" textAnchor="middle" className="text-[9.5px] font-semibold fill-indigo-800">Retrograde COPI Retrieval</text>
+
+                    {pulseCargo.map((item) => {
+                      const p = item.progress;
+                      let x = 85;
+                      let y = 128;
+                      if (p < 0.45) {
+                        const t = p / 0.45;
+                        x = 85 + t * 270;
+                        y = 128;
+                      } else {
+                        const t = (p - 0.45) / 0.55;
+                        if (item.tag === 'secretion') {
+                          x = 355 + t * 300;
+                          y = 128 - t * 72;
+                        } else if (item.tag === 'm6p') {
+                          x = 355 + t * 300;
+                          y = 128 + t * 58;
+                        } else {
+                          x = 355 - t * 265;
+                          y = 128 + Math.sin(t * Math.PI) * 78;
+                        }
+                      }
+                      const fill = item.tag === 'm6p' ? '#d97706' : item.tag === 'secretion' ? '#0d9488' : '#4f46e5';
+
+                      return (
+                        <g key={item.id} transform={`translate(${x}, ${y})`}>
+                          <circle r="11" fill={fill} stroke="#ffffff" strokeWidth="2" />
+                          <text y="-15" textAnchor="middle" className="text-[9px] font-bold fill-slate-800">
+                            {item.label}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {Object.entries(SYSTEM_LABS[2].routes).map(([key, route]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setSelectedTagDetail(key)}
+                      className={`text-left p-4 rounded-xl border cursor-pointer transition ${
+                        selectedTagDetail === key
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-slate-50 text-slate-900 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      <div className="text-xs font-semibold opacity-80">{route.destination}</div>
+                      <div className="text-sm font-bold mt-0.5">{route.name}</div>
+                      <p className={`text-xs mt-1.5 leading-relaxed ${selectedTagDetail === key ? 'text-slate-200' : 'text-slate-600'}`}>
+                        {route.mechanism}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs text-indigo-950 leading-relaxed">
+                  <strong>Retrograde ≠ Reversing the Pathway:</strong> COPI-mediated retrieval of KDEL/ER chaperones is a dedicated sorting mechanism that maintains ER homeostasis—it does not undo secretory commitment.
+                </div>
+              </section>
+            )}
+          </main>
+
+          <footer className="border-t border-slate-200 bg-white py-4 px-4 sm:px-6 text-xs text-slate-500">
+            <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+              <span>BIOS 110 • Eukaryotic Protein Targeting &amp; Systems Boundaries</span>
+              <span>Endomembrane System (ER, Golgi, Lysosomes, PM) × Nuclear Transport (NLS, Importins, Ran-GTP)</span>
+            </div>
+          </footer>
+        </div>
+      );
+    }
+
+    const rootEl = document.getElementById('root');
+    try {
+      const root = ReactDOM.createRoot(rootEl);
+      root.render(<App />);
+      if (rootEl) rootEl.dataset.mounted = '1';
+    } catch (err) {
+      if (rootEl) {
+        rootEl.innerHTML =
+          '<div style="max-width:720px;margin:32px auto;padding:20px;border:1px solid #fecaca;background:#fef2f2;color:#7f1d1d;border-radius:12px;font-family:Inter,system-ui,sans-serif">' +
+          '<div style="font-weight:700;margin-bottom:6px">React Render Error</div>' +
+          '<pre style="white-space:pre-wrap;font-size:12px;margin:0">' +
+          (err && err.message ? err.message : String(err)) +
+          '</pre></div>';
+      }
+    }
+  </script>
+</body>
+</html>
