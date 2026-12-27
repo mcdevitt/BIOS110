@@ -1,697 +1,1272 @@
-<!-- ... existing code ... -->
-  <title>HEIC to JPG for Canvas</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js" defer></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
-          },
-        },
-      },
-    };
-  </script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Canvas Photo Converter</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --primary: #0b57d0;
+      --primary-hover: #0842a0;
+      --primary-soft: #eff6ff;
+      --success-bg: #ecfdf5;
+      --success-text: #065f46;
+      --success-border: #a7f3d0;
+      --error-bg: #fef2f2;
+      --error-text: #991b1b;
+      --error-border: #fecaca;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-lg: 0 20px 45px rgba(15, 23, 42, 0.28);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.45;
+    }
+
+    .app-shell {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+
+    /* Header */
+    .header {
+      margin-bottom: 18px;
+    }
+
+    .header h1 {
+      margin: 0 0 4px;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .header p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    /* Visually hidden file input (NEVER display:none for iOS Safari) */
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+      opacity: 0;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      position: relative;
+      background: var(--surface);
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 28px 20px;
+      text-align: center;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .dropzone.drag-over {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .choose-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 600;
+      padding: 13px 26px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.15s ease, transform 0.08s ease;
+    }
+
+    .choose-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .choose-btn:active {
+      transform: scale(0.985);
+    }
+
+    .choose-btn:focus-within {
+      outline: 3px solid rgba(11, 87, 208, 0.35);
+      outline-offset: 2px;
+    }
+
+    .dropzone-hint {
+      margin: 10px 0 0;
+      font-size: 0.84rem;
+      color: var(--text-subtle);
+    }
+
+    /* Queue Toolbar */
+    .queue-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 22px 0 10px;
+      gap: 12px;
+    }
+
+    .queue-bar.hidden {
+      display: none;
+    }
+
+    .queue-count {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-muted);
+      color: var(--text);
+    }
+
+    /* Photo List */
+    .photo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .photo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .photo-card.is-error {
+      border-color: var(--error-border);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .thumb-wrap {
+      width: 72px;
+      height: 72px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .spinner {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--border-strong);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .error-icon {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--error-text);
+    }
+
+    .card-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .file-names {
+      font-size: 0.93rem;
+      font-weight: 600;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .file-names .arrow {
+      color: var(--text-subtle);
+      font-weight: 400;
+      margin: 0 4px;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
+      margin-top: 4px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .pill {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .pill-ready {
+      background: var(--success-bg);
+      color: var(--success-text);
+      border: 1px solid var(--success-border);
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      text-decoration: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-muted);
+    }
+
+    .btn-remove {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--text-muted);
+      padding: 9px 11px;
+      margin-left: auto;
+    }
+
+    .btn-remove:hover {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--error-text);
+    }
+
+    /* Error Details Box */
+    .error-box {
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      color: var(--error-text);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .error-box strong {
+      font-weight: 600;
+    }
+
+    /* Crop Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-dialog {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 680px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .modal-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-subtle);
+    }
+
+    .modal-body {
+      padding: 16px;
+      background: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      min-height: 240px;
+      overflow: hidden;
+    }
+
+    .crop-stage {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      max-height: 62vh;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      line-height: 0;
+    }
+
+    .crop-stage img {
+      display: block;
+      max-width: 100%;
+      max-height: 62vh;
+      width: auto;
+      height: auto;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .crop-box {
+      position: absolute;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.62);
+      cursor: move;
+      touch-action: none;
+    }
+
+    /* Rule of thirds grid inside crop box */
+    .crop-grid {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.4) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.4) 1px, transparent 1px);
+      background-size: 33.3333% 33.3333%;
+      background-position: -1px -1px;
+    }
+
+    .crop-handle {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      touch-action: none;
+      z-index: 2;
+    }
+
+    .crop-handle::after {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: #ffffff;
+      border: 2px solid var(--primary);
+      border-radius: 3px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    .crop-handle.nw { top: -14px; left: -14px; cursor: nwse-resize; }
+    .crop-handle.ne { top: -14px; right: -14px; cursor: nesw-resize; }
+    .crop-handle.sw { bottom: -14px; left: -14px; cursor: nesw-resize; }
+    .crop-handle.se { bottom: -14px; right: -14px; cursor: nwse-resize; }
+
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .modal-footer-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    @media (max-width: 520px) {
+      .app-shell {
+        padding: 16px 12px 40px;
+      }
+      .card-top {
+        align-items: flex-start;
+      }
+      .thumb-wrap {
+        width: 60px;
+        height: 60px;
+      }
+      .card-actions .btn-primary {
+        flex: 1;
+      }
+    }
+  </style>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
-  <main class="max-w-3xl mx-auto px-4 py-6 space-y-4">
-    <!-- Header + one-line privacy note -->
-    <div class="flex flex-wrap items-baseline justify-between gap-2">
-      <h1 class="text-lg font-semibold tracking-tight">HEIC → JPG for Canvas</h1>
-      <p class="text-xs text-slate-500">Zero-upload: converts locally in your browser; nothing is saved or sent anywhere.</p>
-    </div>
+<body>
+  <main class="app-shell">
+    <header class="header">
+      <h1>Canvas Photo Converter</h1>
+      <p>Converts iPhone &amp; phone photos to JPG (under 5 MB) for Canvas. Runs privately on your device — nothing is uploaded.</p>
+    </header>
 
-    <!-- Message box -->
-    <div id="messageBox" class="hidden rounded-lg border px-3.5 py-2 text-xs font-medium flex items-center justify-between gap-2">
-      <span id="messageText"></span>
-      <button id="messageClose" type="button" class="font-mono opacity-70 hover:opacity-100">✕</button>
-    </div>
-
-    <!-- Dropzone + action bar -->
-    <section class="bg-white border border-slate-200 rounded-lg p-3.5 space-y-3">
-      <div
-        id="dropZone"
-        class="border-2 border-dashed border-slate-300 hover:border-slate-900 focus-within:border-slate-900 rounded-lg py-6 px-4 text-center transition bg-slate-50/70"
-      >
-        <input
-          id="fileInput"
-          type="file"
-          accept="image/*,.heic,.heif,image/heic,image/heif"
-          multiple
-          class="sr-only"
-        />
-        <label
-          for="fileInput"
-          class="inline-flex flex-col items-center cursor-pointer select-none"
-        >
-          <span class="text-sm font-medium text-slate-800">
-            Drop photos or <span class="underline">select files</span>
-          </span>
-          <span id="capHint" class="text-[11px] text-slate-500 mt-0.5 font-mono"></span>
-        </label>
-      </div>
-
-      <div class="flex items-center justify-end gap-1.5 text-xs">
-        <button id="convertAllBtn" type="button" disabled class="px-3 py-1.5 rounded-md bg-slate-900 text-white font-medium hover:bg-slate-800 disabled:opacity-40">Convert All</button>
-        <button id="clearQueueBtn" type="button" disabled class="px-2.5 py-1.5 rounded-md text-slate-500 hover:text-slate-900 disabled:opacity-40">Clear</button>
-      </div>
+    <section class="dropzone" id="dropzone" aria-label="Upload photos">
+      <!-- Native label + visually-hidden input guarantees iOS Safari photo picker works reliably -->
+      <input
+        id="fileInput"
+        class="visually-hidden"
+        type="file"
+        multiple
+        accept="image/*,.heic,.heif,.hif,.dng,.tif,.tiff,.avif,.webp,.png,.jpg,.jpeg"
+      />
+      <label for="fileInput" class="choose-btn">Choose Photos</label>
+      <p class="dropzone-hint">Supports iPhone HEIC, HEIF, HIF, PNG, WebP, and JPG — or drag &amp; drop here</p>
     </section>
 
-    <!-- Compact file list -->
-    <section id="fileList" class="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100">
-      <div class="p-6 text-center text-xs text-slate-400">No files queued.</div>
-    </section>
+    <div class="queue-bar hidden" id="queueBar">
+      <span class="queue-count" id="queueCount">0 photos</span>
+      <button type="button" class="btn-ghost" id="clearAllBtn">Clear all</button>
+    </div>
+
+    <section class="photo-list" id="photoList" aria-live="polite"></section>
   </main>
 
-  <!-- Lightweight Crop Modal -->
-  <div id="cropModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Crop photo">
-    <div class="bg-white rounded-lg border border-slate-200 shadow-xl w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh]">
-      <div class="px-4 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2">
-        <span id="cropTitle" class="text-xs font-mono font-medium text-slate-800 truncate">Crop photo</span>
-        <button id="cropCloseBtn" type="button" class="text-xs font-mono text-slate-500 hover:text-slate-900">✕</button>
+  <!-- Interactive Crop Modal -->
+  <div class="modal-backdrop hidden" id="cropModal" role="dialog" aria-modal="true" aria-labelledby="cropModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="cropModalTitle">Crop Photo</h2>
+          <div class="modal-subtitle">Drag corners to resize or drag inside to move</div>
+        </div>
       </div>
-
-      <div class="p-4 bg-slate-100 flex-1 min-h-0 flex items-center justify-center overflow-hidden">
-        <div id="cropStage" class="relative select-none touch-none inline-block max-w-full max-h-[60vh]">
-          <img id="cropImage" alt="Crop preview" class="block max-w-full max-h-[60vh] object-contain pointer-events-none" />
-          <!-- Dimmed outside mask via SVG -->
-          <svg id="cropMask" class="absolute inset-0 w-full h-full pointer-events-none">
-            <defs>
-              <mask id="cropHoleMask">
-                <rect x="0" y="0" width="100%" height="100%" fill="white" />
-                <rect id="cropHoleRect" x="0" y="0" width="0" height="0" fill="black" />
-              </mask>
-            </defs>
-            <rect x="0" y="0" width="100%" height="100%" fill="rgba(15,23,42,0.55)" mask="url(#cropHoleMask)" />
-          </svg>
-          <!-- Interactive crop rectangle -->
-          <div id="cropBox" class="absolute border-2 border-white shadow-[0_0_0_1px_rgba(15,23,42,0.6)] cursor-move">
-            <!-- Edge & corner resize handles -->
-            <div data-handle="n" class="crop-handle absolute -top-1.5 left-2 right-2 h-3 cursor-ns-resize"></div>
-            <div data-handle="s" class="crop-handle absolute -bottom-1.5 left-2 right-2 h-3 cursor-ns-resize"></div>
-            <div data-handle="w" class="crop-handle absolute top-2 bottom-2 -left-1.5 w-3 cursor-ew-resize"></div>
-            <div data-handle="e" class="crop-handle absolute top-2 bottom-2 -right-1.5 w-3 cursor-ew-resize"></div>
-            <div data-handle="nw" class="crop-handle absolute -top-1.5 -left-1.5 w-3.5 h-3.5 bg-white border border-slate-900 rounded-xs cursor-nwse-resize"></div>
-            <div data-handle="ne" class="crop-handle absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-white border border-slate-900 rounded-xs cursor-nesw-resize"></div>
-            <div data-handle="sw" class="crop-handle absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 bg-white border border-slate-900 rounded-xs cursor-nesw-resize"></div>
-            <div data-handle="se" class="crop-handle absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 bg-white border border-slate-900 rounded-xs cursor-nwse-resize"></div>
+      <div class="modal-body">
+        <div class="crop-stage" id="cropStage">
+          <img id="cropImage" alt="Photo to crop" />
+          <div class="crop-box" id="cropBox">
+            <div class="crop-grid"></div>
+            <div class="crop-handle nw" data-handle="nw" aria-label="Resize top-left"></div>
+            <div class="crop-handle ne" data-handle="ne" aria-label="Resize top-right"></div>
+            <div class="crop-handle sw" data-handle="sw" aria-label="Resize bottom-left"></div>
+            <div class="crop-handle se" data-handle="se" aria-label="Resize bottom-right"></div>
           </div>
         </div>
       </div>
-
-      <div class="px-4 py-2.5 border-t border-slate-200 flex items-center justify-between gap-2 text-xs bg-white">
-        <button id="cropResetBtn" type="button" class="px-2.5 py-1.5 rounded border border-slate-300 text-slate-700 hover:bg-slate-50">Reset crop</button>
-        <div class="flex items-center gap-2">
-          <button id="cropCancelBtn" type="button" class="px-2.5 py-1.5 rounded text-slate-600 hover:text-slate-900">Cancel</button>
-          <button id="cropApplyBtn" type="button" class="px-3 py-1.5 rounded-md bg-slate-900 text-white font-medium hover:bg-slate-800">Apply</button>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="cropResetBtn">Reset</button>
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-secondary" id="cropCancelBtn">Cancel</button>
+          <button type="button" class="btn btn-primary" id="cropApplyBtn">Apply Crop</button>
         </div>
       </div>
     </div>
   </div>
 
   <script>
-    (function () {
+    (() => {
       'use strict';
 
-      // Change this single constant to adjust the max JPG size (default: 5 MB).
-      const MAX_BYTES = 5 * 1024 * 1024;
-      const OUTPUT_MIME = 'image/jpeg';
-      const MIN_CROP_NORM = 0.08;
+      // =========================================================================
+      // Constants
+      // =========================================================================
+      const MAX_BYTES = 5 * 1024 * 1024; // 5 MB Canvas-friendly cap
+      const MAX_EDGE = 3200;             // Keeps canvas safely under iOS Safari's 16.7 MP limit
+      const QUALITY_STEPS = [0.90, 0.84, 0.78, 0.70, 0.62, 0.52];
+      const SCALE_STEPS = [1.0, 0.85, 0.72, 0.60, 0.48];
+      const MIN_CROP_NORM = 0.05;        // 5% minimum crop width/height
 
+      const HEIC_BRANDS = new Set(['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1', 'heim', 'heis', 'hevm', 'hevs']);
+      const VIDEO_BRANDS = new Set(['qt  ', 'mp41', 'mp42', 'isom', 'M4V ']);
+
+      // =========================================================================
+      // State
+      // =========================================================================
       const state = {
         items: [],
-        isConverting: false,
-        cropSession: null // { itemId, previewUrl, rect: { x, y, w, h }, drag: null }
+        processing: false,
+        heicToFn: null,
+        cropSession: null // { itemId, modalUrl, rect: {x,y,w,h}, drag: null }
       };
 
+      let nextId = 1;
+
+      // DOM References
       const els = {
-        dropZone: document.getElementById('dropZone'),
+        dropzone: document.getElementById('dropzone'),
         fileInput: document.getElementById('fileInput'),
-        capHint: document.getElementById('capHint'),
-        convertAllBtn: document.getElementById('convertAllBtn'),
-        clearQueueBtn: document.getElementById('clearQueueBtn'),
-        fileList: document.getElementById('fileList'),
-        messageBox: document.getElementById('messageBox'),
-        messageText: document.getElementById('messageText'),
-        messageClose: document.getElementById('messageClose'),
+        queueBar: document.getElementById('queueBar'),
+        queueCount: document.getElementById('queueCount'),
+        clearAllBtn: document.getElementById('clearAllBtn'),
+        photoList: document.getElementById('photoList'),
         cropModal: document.getElementById('cropModal'),
-        cropTitle: document.getElementById('cropTitle'),
         cropStage: document.getElementById('cropStage'),
         cropImage: document.getElementById('cropImage'),
         cropBox: document.getElementById('cropBox'),
-        cropHoleRect: document.getElementById('cropHoleRect'),
         cropResetBtn: document.getElementById('cropResetBtn'),
         cropCancelBtn: document.getElementById('cropCancelBtn'),
-        cropCloseBtn: document.getElementById('cropCloseBtn'),
         cropApplyBtn: document.getElementById('cropApplyBtn')
       };
 
-      const els = {
-        dropZone: document.getElementById('dropZone'),
-        fileInput: document.getElementById('fileInput'),
-        capHint: document.getElementById('capHint'),
-        convertAllBtn: document.getElementById('convertAllBtn'),
-        downloadZipBtn: document.getElementById('downloadZipBtn'),
-        clearQueueBtn: document.getElementById('clearQueueBtn'),
-        fileList: document.getElementById('fileList'),
-        messageBox: document.getElementById('messageBox'),
-        messageText: document.getElementById('messageText'),
-        messageClose: document.getElementById('messageClose')
-      };
-
-      function showMessage(text, tone = 'info') {
-        const tones = {
-          info: 'bg-slate-900 text-white border-slate-900',
-          success: 'bg-emerald-50 text-emerald-900 border-emerald-200',
-          warn: 'bg-amber-50 text-amber-900 border-amber-200',
-          error: 'bg-rose-50 text-rose-900 border-rose-200'
-        };
-        els.messageBox.className = `rounded-lg border px-3.5 py-2 text-xs font-medium flex items-center justify-between gap-2 ${tones[tone] || tones.info}`;
-        els.messageText.textContent = text;
-        els.messageBox.classList.remove('hidden');
-      }
-
+      // =========================================================================
+      // Helpers
+      // =========================================================================
       function formatBytes(bytes) {
         if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
-        const units = ['B', 'KB', 'MB'];
-        const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
-        return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+      }
+
+      function getExtension(name) {
+        const m = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+        return m ? m[1] : '';
+      }
+
+      function toJpgFilename(originalName) {
+        const base = String(originalName || 'photo').replace(/\.[^.]+$/, '') || 'photo';
+        return `${base}.jpg`;
+      }
+
+      function isFullCrop(crop) {
+        if (!crop) return true;
+        return crop.x <= 0.001 && crop.y <= 0.001 && crop.w >= 0.999 && crop.h >= 0.999;
+      }
+
+      function safeRevoke(url) {
+        if (url && typeof url === 'string' && url.startsWith('blob:')) {
+          try { URL.revokeObjectURL(url); } catch (_) {}
+        }
+      }
+
+      function withTimeout(promise, ms, label) {
+        return new Promise((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error(`${label} timed out after ${Math.round(ms / 1000)}s.`)), ms);
+          promise.then(
+            val => { clearTimeout(timer); resolve(val); },
+            err => { clearTimeout(timer); reject(err); }
+          );
+        });
       }
 
       function escapeHtml(str) {
-        return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
       }
 
-      function isHeicFile(file) {
-        const name = (file.name || '').toLowerCase();
-        const type = (file.type || '').toLowerCase();
-        return name.endsWith('.heic') || name.endsWith('.heif') || type.includes('heic') || type.includes('heif');
-      }
+      // =========================================================================
+      // Magic-Byte Inspection
+      // =========================================================================
+      async function inspectFile(file) {
+        const ext = getExtension(file.name);
+        if (file.size === 0) {
+          return { kind: 'empty', ext };
+        }
 
-      function isSupportedImageFile(file) {
-        if (isHeicFile(file)) return true;
-        const type = (file.type || '').toLowerCase();
-        if (type.startsWith('image/')) return true;
-        return /\.(jpe?g|png|webp|gif|bmp)$/i.test(file.name || '');
-      }
+        let headerBytes = new Uint8Array(0);
+        try {
+          const buf = await file.slice(0, 32).arrayBuffer();
+          headerBytes = new Uint8Array(buf);
+        } catch (_) {
+          // Proceed with extension-only detection if slice fails
+        }
 
-      function buildOutputFilename(originalName) {
-        const stem = (originalName || 'converted').replace(/\.(heic|heif|jpe?g|png|webp|gif|bmp)$/i, '') || 'converted';
-        return `${stem}.jpg`;
-      }
+        let ascii = '';
+        for (let i = 0; i < headerBytes.length; i++) {
+          ascii += String.fromCharCode(headerBytes[i]);
+        }
 
-      function addFiles(fileList) {
-        const incoming = Array.from(fileList || []);
-        if (!incoming.length) return;
-        let added = 0;
-        let skipped = 0;
+        const hasFtyp = ascii.length >= 12 && ascii.slice(4, 8) === 'ftyp';
+        const majorBrand = hasFtyp ? ascii.slice(8, 12) : '';
 
-        for (const file of incoming) {
-          if (!isSupportedImageFile(file)) {
-            skipped++;
-            continue;
+        // Check video brands or extensions
+        if (ext === 'mov' || ext === 'mp4' || (hasFtyp && VIDEO_BRANDS.has(majorBrand))) {
+          return { kind: 'video', ext };
+        }
+
+        // Check Apple ProRAW / DNG
+        if (ext === 'dng') {
+          return { kind: 'dng', ext };
+        }
+
+        // Check HEIC/HEIF via ftyp major/compatible brands or extension
+        if (ext === 'heic' || ext === 'heif' || ext === 'hif') {
+          return { kind: 'heic', ext };
+        }
+        if (hasFtyp) {
+          if (HEIC_BRANDS.has(majorBrand)) return { kind: 'heic', ext };
+          for (let offset = 16; offset + 4 <= ascii.length; offset += 4) {
+            if (HEIC_BRANDS.has(ascii.slice(offset, offset + 4))) {
+              return { kind: 'heic', ext };
+            }
           }
-          state.items.push({
-            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-            file,
-            name: file.name || 'photo',
-            size: file.size,
-            status: 'queued',
-            error: '',
-            decodedBlob: null,
-            crop: null, // normalized { x, y, w, h } in 0..1
-            outputBlob: null,
-            outputSize: 0,
-            outputName: buildOutputFilename(file.name || 'photo')
-          });
-          added++;
         }
 
-        if (skipped) showMessage(`Skipped ${skipped} unsupported file(s).`, 'warn');
-        if (added) {
-          renderQueue();
-          convertAllQueued();
-        }
+        return { kind: 'standard', ext };
       }
 
-      function clearQueue() {
-        closeCropModal();
-        state.items = [];
-        renderQueue();
-      }
-
-      function loadImageElement(blob) {
+      // =========================================================================
+      // Decoding Pipeline (Native-First -> Lazy heic-to ESM Fallback)
+      // =========================================================================
+      function loadBlobAsImage(blob, timeoutMs = 10000) {
         return new Promise((resolve, reject) => {
           const url = URL.createObjectURL(blob);
           const img = new Image();
+          let settled = false;
+
+          const finish = (fn, arg) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            img.onload = null;
+            img.onerror = null;
+            safeRevoke(url);
+            fn(arg);
+          };
+
+          const timer = setTimeout(() => {
+            finish(reject, new Error('Native image decode timed out.'));
+          }, timeoutMs);
+
           img.onload = () => {
-            URL.revokeObjectURL(url);
-            resolve(img);
+            if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+              finish(resolve, img);
+            } else {
+              finish(reject, new Error('Image decoded with zero dimensions.'));
+            }
           };
+
           img.onerror = () => {
-            URL.revokeObjectURL(url);
-            reject(new Error('Image element decode failed.'));
+            finish(reject, new Error('Browser could not natively decode this image.'));
           };
+
           img.src = url;
         });
       }
 
-      async function decodeToBlob(file) {
-        const shouldTryHeic = isHeicFile(file);
-
-        if (!shouldTryHeic) {
+      async function getHeicTo() {
+        if (state.heicToFn) return state.heicToFn;
+        const urls = [
+          'https://cdn.jsdelivr.net/npm/heic-to@1.6.7/csp/+esm',
+          'https://cdn.jsdelivr.net/npm/heic-to@1.6.7/+esm'
+        ];
+        let lastErr = null;
+        for (const url of urls) {
           try {
-            const bmp = await createImageBitmap(file);
-            if (typeof bmp.close === 'function') bmp.close();
-            return file;
-          } catch {
-            try {
-              await loadImageElement(file);
-              return file;
-            } catch {
-              // Fall through to heic2any in case MIME/extension is misleading.
+            const mod = await import(url);
+            const fn = mod.heicTo || mod.default;
+            if (typeof fn === 'function') {
+              state.heicToFn = fn;
+              return fn;
             }
+          } catch (err) {
+            lastErr = err;
           }
         }
+        throw new Error(`Could not load the HEIC converter library (${lastErr?.message || 'network blocked or offline'}).`);
+      }
 
-        if (typeof window.heic2any === 'function') {
-          try {
-            const decoded = await window.heic2any({ blob: file, toType: OUTPUT_MIME, quality: 0.92 });
-            return Array.isArray(decoded) ? decoded[0] : decoded;
-          } catch (heicErr) {
-            // iOS 17/18+ or Safari may already expose HEIC as a natively decodable image.
-            try {
-              const bmp = await createImageBitmap(file);
-              if (typeof bmp.close === 'function') bmp.close();
-              return file;
-            } catch {
-              try {
-                await loadImageElement(file);
-                return file;
-              } catch {
-                throw new Error(heicErr?.message || 'HEIC decoder failed. Try saving from Photos as JPEG or check connection.');
-              }
-            }
-          }
-        }
-
-        // Offline / script-blocked fallback: try native browser decode before reporting unavailable.
+      async function decodeWorkBlob(file, info) {
+        // STEP 1: Always try native browser decoding FIRST (instant on iPhone/macOS Safari)
         try {
-          const bmp = await createImageBitmap(file);
-          if (typeof bmp.close === 'function') bmp.close();
-          return file;
-        } catch {
-          try {
-            await loadImageElement(file);
-            return file;
-          } catch {
-            throw new Error('HEIC decoder unavailable (script blocked or offline).');
+          const img = await loadBlobAsImage(file, 10000);
+          return { workBlob: file, img };
+        } catch (nativeErr) {
+          if (info.kind === 'dng') {
+            throw Object.assign(new Error('ProRAW / DNG not supported in browser.'), {
+              why: 'Apple ProRAW (.dng) files contain raw camera sensor data that web browsers cannot decode directly.',
+              next: 'Open the photo in the Apple Photos app, tap Share → Save to Files (or export as JPG), then select that JPG here.'
+            });
           }
-        }
-      }
 
-      async function loadDrawableSource(blob) {
-        if (typeof createImageBitmap === 'function') {
-          try {
-            const bitmap = await createImageBitmap(blob);
-            return {
-              source: bitmap,
-              width: bitmap.width,
-              height: bitmap.height,
-              cleanup: () => {
-                if (typeof bitmap.close === 'function') bitmap.close();
+          // STEP 2: Fall back to modern heic-to ESM library for HEIC/HEIF on Chrome/Edge/Firefox
+          if (info.kind === 'heic' || !file.type || file.type === 'application/octet-stream') {
+            try {
+              const heicTo = await getHeicTo();
+              const jpegBlob = await withTimeout(
+                heicTo({ blob: file, type: 'image/jpeg', quality: 0.95 }),
+                30000,
+                'HEIC conversion'
+              );
+              if (!jpegBlob || jpegBlob.size === 0) {
+                throw new Error('HEIC converter returned an empty image.');
               }
-            };
-          } catch {
-            // Fall back to HTMLImageElement.
+              const img = await loadBlobAsImage(jpegBlob, 10000);
+              return { workBlob: jpegBlob, img };
+            } catch (heicErr) {
+              throw Object.assign(new Error(heicErr.message || 'HEIC conversion failed.'), {
+                why: `This browser could not open the HEIC/HEIF photo directly, and the fallback converter failed (${heicErr.message || 'unknown error'}).`,
+                next: 'Tap Retry. If you are offline or on a restricted school network, open the photo in Photos and save/share it as a JPG.'
+              });
+            }
           }
+
+          // STEP 3: Unreadable standard image
+          throw Object.assign(new Error(nativeErr.message || 'Could not decode image.'), {
+            why: 'The file appears corrupted or uses an unsupported image format.',
+            next: 'Check that the photo opens normally in your Photos app, then try selecting it again.'
+          });
         }
-        const img = await loadImageElement(blob);
-        return {
-          source: img,
-          width: img.naturalWidth || img.width,
-          height: img.naturalHeight || img.height,
-          cleanup: () => {}
-        };
       }
 
-      function encodeCanvasJpg(source, sx, sy, sw, sh, width, height, quality) {
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) throw new Error('Canvas unavailable.');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, width, height);
-        ctx.drawImage(source, sx, sy, sw, sh, 0, 0, width, height);
+      // =========================================================================
+      // iOS-Safe Canvas Encoding (< 5 MB, MAX_EDGE = 3200)
+      // =========================================================================
+      function canvasToJpegBlob(canvas, quality) {
         return new Promise((resolve, reject) => {
           canvas.toBlob(
-            blob => (blob ? resolve(blob) : reject(new Error('Encoding failed.'))),
-            OUTPUT_MIME,
+            blob => {
+              if (blob && blob.size > 0) resolve(blob);
+              else reject(new Error('Browser returned an empty JPG (possible memory limit).'));
+            },
+            'image/jpeg',
             quality
           );
         });
       }
 
-      function clampCrop(rect) {
-        const x = Math.max(0, Math.min(1 - MIN_CROP_NORM, rect.x));
-        const y = Math.max(0, Math.min(1 - MIN_CROP_NORM, rect.y));
-        const w = Math.max(MIN_CROP_NORM, Math.min(1 - x, rect.w));
-        const h = Math.max(MIN_CROP_NORM, Math.min(1 - y, rect.h));
-        return { x, y, w, h };
+      async function encodeToCanvasJpg(img, crop) {
+        const natW = img.naturalWidth;
+        const natH = img.naturalHeight;
+
+        const sx = Math.max(0, Math.round(crop.x * natW));
+        const sy = Math.max(0, Math.round(crop.y * natH));
+        const sw = Math.max(1, Math.min(natW - sx, Math.round(crop.w * natW)));
+        const sh = Math.max(1, Math.min(natH - sy, Math.round(crop.h * natH)));
+
+        // Cap longest edge to MAX_EDGE (3200px) so canvas stays safely under iOS Safari's 16.7 MP limit
+        const baseScale = Math.min(1, MAX_EDGE / Math.max(sw, sh));
+        let lastBlob = null;
+        let finalW = 0;
+        let finalH = 0;
+
+        for (const scaleFactor of SCALE_STEPS) {
+          const targetW = Math.max(1, Math.round(sw * baseScale * scaleFactor));
+          const targetH = Math.max(1, Math.round(sh * baseScale * scaleFactor));
+
+          const canvas = document.createElement('canvas');
+          canvas.width = targetW;
+          canvas.height = targetH;
+
+          try {
+            const ctx = canvas.getContext('2d', { alpha: false });
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, targetW, targetH);
+            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+
+            for (const q of QUALITY_STEPS) {
+              const blob = await canvasToJpegBlob(canvas, q);
+              lastBlob = blob;
+              finalW = targetW;
+              finalH = targetH;
+              if (blob.size <= MAX_BYTES) {
+                return { blob, width: targetW, height: targetH };
+              }
+            }
+          } finally {
+            // Immediately release canvas backing store RAM on iOS Safari
+            canvas.width = 0;
+            canvas.height = 0;
+          }
+        }
+
+        if (lastBlob && lastBlob.size <= MAX_BYTES) {
+          return { blob: lastBlob, width: finalW, height: finalH };
+        }
+        throw Object.assign(new Error('Photo still exceeds the 5 MB Canvas limit.'), {
+          why: 'Even after resizing and compression, this image remained larger than 5 MB.',
+          next: 'Use the Crop button to trim extra background, or take a standard-resolution photo.'
+        });
       }
 
-      async function encodeUnderMaxBytes(decodedBlob, crop, maxBytes) {
-        const drawable = await loadDrawableSource(decodedBlob);
+      // =========================================================================
+      // Sequential Queue Processing
+      // =========================================================================
+      function addFiles(files) {
+        if (!files || !files.length) return;
+        for (const file of files) {
+          state.items.push({
+            id: nextId++,
+            file,
+            originalName: file.name || 'photo',
+            outputName: toJpgFilename(file.name),
+            originalSize: file.size || 0,
+            status: 'queued', // queued | processing | ready | error
+            workBlob: null,
+            outputBlob: null,
+            outputUrl: null,
+            width: 0,
+            height: 0,
+            crop: { x: 0, y: 0, w: 1, h: 1 },
+            errorWhy: '',
+            errorNext: ''
+          });
+        }
+        renderList();
+        processQueue();
+      }
+
+      async function processQueue() {
+        if (state.processing) return;
+        state.processing = true;
+
         try {
-          const norm = crop ? clampCrop(crop) : { x: 0, y: 0, w: 1, h: 1 };
-          const sx = Math.round(norm.x * drawable.width);
-          const sy = Math.round(norm.y * drawable.height);
-          const sw = Math.max(1, Math.round(norm.w * drawable.width));
-          const sh = Math.max(1, Math.round(norm.h * drawable.height));
-
-          const qualities = [0.92, 0.85, 0.78, 0.7, 0.62, 0.55];
-          const scales = [1, 0.85, 0.7, 0.55, 0.4, 0.3];
-
-          let bestBlob = null;
-
-          for (const scale of scales) {
-            const w = Math.max(1, Math.round(sw * scale));
-            const h = Math.max(1, Math.round(sh * scale));
-
-            for (const q of qualities) {
-              const blob = await encodeCanvasJpg(drawable.source, sx, sy, sw, sh, w, h, q);
-              bestBlob = blob;
-              if (blob.size <= maxBytes) return blob;
-            }
+          while (true) {
+            const item = state.items.find(i => i.status === 'queued');
+            if (!item) break;
+            await processSingleItem(item);
           }
-
-          return bestBlob;
         } finally {
-          drawable.cleanup();
+          state.processing = false;
         }
       }
 
-      async function convertItem(item) {
-        item.status = 'converting';
-        item.error = '';
-        item.outputBlob = null;
-        item.outputSize = 0;
-        item.outputName = buildOutputFilename(item.name);
-        renderQueue();
+      async function processSingleItem(item) {
+        item.status = 'processing';
+        item.errorWhy = '';
+        item.errorNext = '';
+        renderList();
 
         try {
-          if (!item.decodedBlob) {
-            item.decodedBlob = await decodeToBlob(item.file);
+          const info = await inspectFile(item.file);
+
+          if (info.kind === 'empty') {
+            throw Object.assign(new Error('Empty file (0 bytes).'), {
+              why: 'This photo is still stored in iCloud and has not been downloaded to your device yet (0 bytes).',
+              next: 'Open the photo in your Apple Photos app so it finishes downloading, then select it again here.'
+            });
           }
-          const out = await encodeUnderMaxBytes(item.decodedBlob, item.crop, MAX_BYTES);
-          item.outputBlob = out;
-          item.outputSize = out.size;
-          item.status = out.size <= MAX_BYTES ? 'done' : 'error';
-          if (item.status === 'error') {
-            item.error = `Still over ${formatBytes(MAX_BYTES)} cap.`;
+
+          if (info.kind === 'video') {
+            throw Object.assign(new Error('Live Photo video clip selected.'), {
+              why: 'You selected a video file (.MOV / .MP4), which is often the motion clip from an iPhone Live Photo.',
+              next: 'Select the still photo instead of the video clip.'
+            });
           }
+
+          let img;
+          if (item.workBlob) {
+            img = await loadBlobAsImage(item.workBlob, 10000);
+          } else {
+            const decoded = await decodeWorkBlob(item.file, info);
+            item.workBlob = decoded.workBlob;
+            img = decoded.img;
+          }
+
+          const encoded = await encodeToCanvasJpg(img, item.crop);
+
+          // Replace outputUrl safely
+          const oldUrl = item.outputUrl;
+          item.outputBlob = encoded.blob;
+          item.outputUrl = URL.createObjectURL(encoded.blob);
+          item.width = encoded.width;
+          item.height = encoded.height;
+          item.status = 'ready';
+          safeRevoke(oldUrl);
         } catch (err) {
           item.status = 'error';
-          item.error = err?.message || 'Conversion failed.';
+          item.errorWhy = err.why || err.message || 'An unexpected error occurred while converting this photo.';
+          item.errorNext = err.next || 'Tap Retry, or save the photo as a JPG in your Photos app and try again.';
         }
-        renderQueue();
+
+        renderList();
       }
 
-      async function convertAllQueued(reconvertAll = false) {
-        if (state.isConverting) return;
-        const targets = state.items.filter(i => reconvertAll ? i.status !== 'converting' : i.status === 'queued');
-        if (!targets.length) return;
-        state.isConverting = true;
-        updateButtons();
-        for (const item of targets) await convertItem(item);
-        state.isConverting = false;
-        updateButtons();
-      }
+      // =========================================================================
+      // Rendering
+      // =========================================================================
+      function renderList() {
+        const count = state.items.length;
+        els.queueBar.classList.toggle('hidden', count === 0);
+        els.queueCount.textContent = `${count} ${count === 1 ? 'photo' : 'photos'}`;
 
-      function triggerBlobDownload(blob, filename) {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1200);
-      }
-
-      function updateButtons() {
-        const hasItems = state.items.length > 0;
-        const hasQueued = state.items.some(i => i.status === 'queued');
-        els.convertAllBtn.disabled = state.isConverting || !hasQueued;
-        els.clearQueueBtn.disabled = state.isConverting || !hasItems;
-      }
-
-      function renderQueue() {
-        updateButtons();
-
-        if (!state.items.length) {
-          els.fileList.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">No files queued.</div>';
+        if (count === 0) {
+          els.photoList.innerHTML = '';
           return;
         }
 
-        els.fileList.innerHTML = state.items.map(item => {
-          const statusLabel = {
-            queued: '<span class="text-slate-500">queued</span>',
-            converting: '<span class="text-sky-700">converting…</span>',
-            done: `<span class="text-emerald-700">${formatBytes(item.outputSize)}</span>`,
-            error: `<span class="text-rose-700">${escapeHtml(item.error)}</span>`
-          }[item.status];
-          const croppedTag = item.crop ? ' · <span class="text-slate-700">cropped</span>' : '';
+        els.photoList.innerHTML = state.items.map(item => {
+          const cropped = !isFullCrop(item.crop);
 
+          if (item.status === 'queued' || item.status === 'processing') {
+            return `
+              <article class="photo-card" data-id="${item.id}">
+                <div class="card-top">
+                  <div class="thumb-wrap"><div class="spinner" aria-label="Converting"></div></div>
+                  <div class="card-info">
+                    <div class="file-names">${escapeHtml(item.originalName)}</div>
+                    <div class="meta-row">
+                      <span>${item.status === 'processing' ? 'Converting to Canvas JPG…' : 'Waiting in queue…'}</span>
+                    </div>
+                  </div>
+                  <button type="button" class="btn btn-remove" data-action="remove" data-id="${item.id}" aria-label="Remove">×</button>
+                </div>
+              </article>
+            `;
+          }
+
+          if (item.status === 'error') {
+            return `
+              <article class="photo-card is-error" data-id="${item.id}">
+                <div class="card-top">
+                  <div class="thumb-wrap"><span class="error-icon" aria-hidden="true">!</span></div>
+                  <div class="card-info">
+                    <div class="file-names">${escapeHtml(item.originalName)}</div>
+                    <div class="meta-row"><span>${formatBytes(item.originalSize)}</span></div>
+                  </div>
+                </div>
+                <div class="error-box">
+                  <div><strong>Why this happened:</strong> ${escapeHtml(item.errorWhy)}</div>
+                  <div><strong>What to do next:</strong> ${escapeHtml(item.errorNext)}</div>
+                </div>
+                <div class="card-actions">
+                  <button type="button" class="btn btn-secondary" data-action="retry" data-id="${item.id}">Retry</button>
+                  <button type="button" class="btn btn-remove" data-action="remove" data-id="${item.id}" aria-label="Remove">×</button>
+                </div>
+              </article>
+            `;
+          }
+
+          // Ready state
           return `
-            <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs">
-              <div class="min-w-0 flex-1">
-                <div class="font-mono text-slate-900 truncate">${escapeHtml(item.outputName)}</div>
-                <div class="text-[11px] text-slate-500 font-mono">${formatBytes(item.size)} · ${statusLabel}${croppedTag}</div>
+            <article class="photo-card" data-id="${item.id}">
+              <div class="card-top">
+                <div class="thumb-wrap">
+                  <img src="${item.outputUrl}" alt="Preview of ${escapeHtml(item.outputName)}" />
+                </div>
+                <div class="card-info">
+                  <div class="file-names">
+                    ${escapeHtml(item.originalName)}<span class="arrow">→</span>${escapeHtml(item.outputName)}
+                  </div>
+                  <div class="meta-row">
+                    <span>${formatBytes(item.originalSize)} → <strong>${formatBytes(item.outputBlob.size)}</strong></span>
+                    <span>${item.width} × ${item.height}px</span>
+                    <span class="pill pill-ready">Ready for Canvas</span>
+                    ${cropped ? '<span class="pill">Cropped</span>' : ''}
+                  </div>
+                </div>
               </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" data-crop="${item.id}" ${state.isConverting ? 'disabled' : ''} class="crop-btn px-2.5 py-1 rounded border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40">Crop</button>
-                ${item.status === 'done'
-                  ? `<button type="button" data-dl="${item.id}" class="dl-btn px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 font-medium">Download</button>`
-                  : `<button type="button" data-retry="${item.id}" class="retry-btn px-2.5 py-1 rounded border border-slate-200 text-slate-600 hover:bg-slate-50">Retry</button>`
-                }
+              <div class="card-actions">
+                <button type="button" class="btn btn-secondary" data-action="crop" data-id="${item.id}">Crop</button>
+                <a class="btn btn-primary" href="${item.outputUrl}" download="${escapeHtml(item.outputName)}">Download JPG</a>
+                <button type="button" class="btn btn-remove" data-action="remove" data-id="${item.id}" aria-label="Remove">×</button>
               </div>
-            </div>
+            </article>
           `;
         }).join('');
-
-        els.fileList.querySelectorAll('.crop-btn').forEach(btn => {
-          btn.addEventListener('click', () => openCropModal(btn.dataset.crop));
-        });
-
-        els.fileList.querySelectorAll('.dl-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const item = state.items.find(i => i.id === btn.dataset.dl);
-            if (item?.outputBlob) triggerBlobDownload(item.outputBlob, item.outputName);
-          });
-        });
-
-        els.fileList.querySelectorAll('.retry-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const item = state.items.find(i => i.id === btn.dataset.retry);
-            if (item && !state.isConverting) convertItem(item);
-          });
-        });
       }
 
-      // =====================================================================
-      // Crop Modal Logic (normalized 0..1 rect, drag move & resize)
-      // =====================================================================
-      function syncCropBoxVisual() {
-        const session = state.cropSession;
-        if (!session) return;
-        const r = clampCrop(session.rect);
-        session.rect = r;
-
-        const leftPct = `${r.x * 100}%`;
-        const topPct = `${r.y * 100}%`;
-        const widthPct = `${r.w * 100}%`;
-        const heightPct = `${r.h * 100}%`;
-
-        els.cropBox.style.left = leftPct;
-        els.cropBox.style.top = topPct;
-        els.cropBox.style.width = widthPct;
-        els.cropBox.style.height = heightPct;
-
-        els.cropHoleRect.setAttribute('x', leftPct);
-        els.cropHoleRect.setAttribute('y', topPct);
-        els.cropHoleRect.setAttribute('width', widthPct);
-        els.cropHoleRect.setAttribute('height', heightPct);
-      }
-
-      async function openCropModal(itemId) {
+      // =========================================================================
+      // Interactive Crop Modal (Pointer Events + touch-action: none)
+      // =========================================================================
+      function openCropModal(itemId) {
         const item = state.items.find(i => i.id === itemId);
-        if (!item) return;
+        if (!item || !item.workBlob) return;
 
-        try {
-          if (!item.decodedBlob) {
-            item.status = 'converting';
-            renderQueue();
-            item.decodedBlob = await decodeToBlob(item.file);
-            item.status = item.outputBlob ? 'done' : 'queued';
-            renderQueue();
-          }
-        } catch (err) {
-          showMessage(err?.message || 'Could not load image for cropping.', 'error');
-          return;
-        }
+        closeCropModal();
 
-        const previewUrl = URL.createObjectURL(item.decodedBlob);
+        const modalUrl = URL.createObjectURL(item.workBlob);
         state.cropSession = {
           itemId: item.id,
-          previewUrl,
-          rect: item.crop ? { ...item.crop } : { x: 0, y: 0, w: 1, h: 1 },
+          modalUrl,
+          rect: { ...item.crop },
           drag: null
         };
 
-        els.cropTitle.textContent = `Crop · ${item.name}`;
-        els.cropImage.onload = () => syncCropBoxVisual();
-        els.cropImage.src = previewUrl;
+        els.cropImage.src = modalUrl;
         els.cropModal.classList.remove('hidden');
+        syncCropBox();
       }
 
       function closeCropModal() {
-        if (state.cropSession?.previewUrl) {
-          URL.revokeObjectURL(state.cropSession.previewUrl);
+        if (state.cropSession) {
+          safeRevoke(state.cropSession.modalUrl);
+          state.cropSession = null;
         }
-        state.cropSession = null;
         els.cropImage.removeAttribute('src');
         els.cropModal.classList.add('hidden');
       }
 
-      function startCropDrag(e, mode) {
-        const session = state.cropSession;
-        if (!session) return;
-        e.preventDefault();
-        e.stopPropagation();
+      function syncCropBox() {
+        if (!state.cropSession) return;
+        const { x, y, w, h } = state.cropSession.rect;
+        els.cropBox.style.left = `${x * 100}%`;
+        els.cropBox.style.top = `${y * 100}%`;
+        els.cropBox.style.width = `${w * 100}%`;
+        els.cropBox.style.height = `${h * 100}%`;
+      }
 
+      els.cropBox.addEventListener('pointerdown', e => {
+        if (!state.cropSession) return;
         const stageRect = els.cropStage.getBoundingClientRect();
         if (!stageRect.width || !stageRect.height) return;
 
-        session.drag = {
-          mode,
+        e.preventDefault();
+        const handle = e.target.dataset.handle || 'move';
+        try { els.cropBox.setPointerCapture(e.pointerId); } catch (_) {}
+
+        state.cropSession.drag = {
+          pointerId: e.pointerId,
+          handle,
           startX: e.clientX,
           startY: e.clientY,
           stageW: stageRect.width,
           stageH: stageRect.height,
-          startRect: { ...session.rect }
+          startRect: { ...state.cropSession.rect }
         };
-      }
-
-      els.cropBox.addEventListener('pointerdown', e => {
-        const handle = e.target.closest('[data-handle]')?.dataset.handle;
-        startCropDrag(e, handle || 'move');
       });
 
-      window.addEventListener('pointermove', e => {
+      els.cropBox.addEventListener('pointermove', e => {
         const session = state.cropSession;
-        const drag = session?.drag;
-        if (!drag) return;
+        if (!session || !session.drag || session.drag.pointerId !== e.pointerId) return;
+        e.preventDefault();
 
-        const dx = (e.clientX - drag.startX) / drag.stageW;
-        const dy = (e.clientY - drag.startY) / drag.stageH;
-        const s = drag.startRect;
-        let { x, y, w, h } = s;
+        const { handle, startX, startY, stageW, stageH, startRect } = session.drag;
+        const dx = (e.clientX - startX) / stageW;
+        const dy = (e.clientY - startY) / stageH;
 
-        if (drag.mode === 'move') {
-          x = Math.max(0, Math.min(1 - w, s.x + dx));
-          y = Math.max(0, Math.min(1 - h, s.y + dy));
+        let { x, y, w, h } = startRect;
+
+        if (handle === 'move') {
+          x = Math.min(1 - w, Math.max(0, x + dx));
+          y = Math.min(1 - h, Math.max(0, y + dy));
         } else {
-          if (drag.mode.includes('w')) {
-            const maxX = s.x + s.w - MIN_CROP_NORM;
-            x = Math.max(0, Math.min(maxX, s.x + dx));
-            w = s.x + s.w - x;
+          if (handle.includes('e')) {
+            w = Math.min(1 - x, Math.max(MIN_CROP_NORM, w + dx));
           }
-          if (drag.mode.includes('e')) {
-            w = Math.max(MIN_CROP_NORM, Math.min(1 - s.x, s.w + dx));
+          if (handle.includes('s')) {
+            h = Math.min(1 - y, Math.max(MIN_CROP_NORM, h + dy));
           }
-          if (drag.mode.includes('n')) {
-            const maxY = s.y + s.h - MIN_CROP_NORM;
-            y = Math.max(0, Math.min(maxY, s.y + dy));
-            h = s.y + s.h - y;
+          if (handle.includes('w')) {
+            const newX = Math.min(x + w - MIN_CROP_NORM, Math.max(0, x + dx));
+            w = x + w - newX;
+            x = newX;
           }
-          if (drag.mode.includes('s')) {
-            h = Math.max(MIN_CROP_NORM, Math.min(1 - s.y, s.h + dy));
+          if (handle.includes('n')) {
+            const newY = Math.min(y + h - MIN_CROP_NORM, Math.max(0, y + dy));
+            h = y + h - newY;
+            y = newY;
           }
         }
 
         session.rect = { x, y, w, h };
-        syncCropBoxVisual();
+        syncCropBox();
       });
 
-      window.addEventListener('pointerup', () => {
-        if (state.cropSession) state.cropSession.drag = null;
-      });
+      function endDrag(e) {
+        if (state.cropSession?.drag && state.cropSession.drag.pointerId === e.pointerId) {
+          try { els.cropBox.releasePointerCapture(e.pointerId); } catch (_) {}
+          state.cropSession.drag = null;
+        }
+      }
+
+      els.cropBox.addEventListener('pointerup', endDrag);
+      els.cropBox.addEventListener('pointercancel', endDrag);
 
       els.cropResetBtn.addEventListener('click', () => {
         if (!state.cropSession) return;
         state.cropSession.rect = { x: 0, y: 0, w: 1, h: 1 };
-        syncCropBoxVisual();
+        syncCropBox();
       });
 
       els.cropCancelBtn.addEventListener('click', closeCropModal);
-      els.cropCloseBtn.addEventListener('click', closeCropModal);
 
-      els.cropApplyBtn.addEventListener('click', async () => {
-        const session = state.cropSession;
-        if (!session) return;
-        const item = state.items.find(i => i.id === session.itemId);
+      els.cropModal.addEventListener('click', e => {
+        if (e.target === els.cropModal) closeCropModal();
+      });
+
+      els.cropApplyBtn.addEventListener('click', () => {
+        if (!state.cropSession) return;
+        const { itemId, rect } = state.cropSession;
+        const item = state.items.find(i => i.id === itemId);
+        closeCropModal();
         if (!item) return;
 
-        const r = clampCrop(session.rect);
-        const isFullFrame = r.x <= 0.001 && r.y <= 0.001 && r.w >= 0.999 && r.h >= 0.999;
-        item.crop = isFullFrame ? null : r;
-
-        closeCropModal();
-        await convertItem(item);
+        item.crop = isFullCrop(rect) ? { x: 0, y: 0, w: 1, h: 1 } : { ...rect };
+        item.status = 'queued';
+        renderList();
+        processQueue();
       });
 
-        els.fileList.querySelectorAll('.retry-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const item = state.items.find(i => i.id === btn.dataset.retry);
-            if (item && !state.isConverting) convertItem(item);
-          });
-        });
-      }
-
-      els.dropZone.addEventListener('click', () => els.fileInput.click());
-      els.dropZone.addEventListener('keydown', e => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); els.fileInput.click(); }
+      // =========================================================================
+      // Events (File Picker, Drag & Drop, Card Actions, Cleanup)
+      // =========================================================================
+      els.fileInput.addEventListener('change', e => {
+        const files = Array.from(e.target.files || []);
+        e.target.value = '';
+        addFiles(files);
       });
-      ['dragenter', 'dragover'].forEach(evt => els.dropZone.addEventListener(evt, e => {
-        e.preventDefault();
-        els.dropZone.classList.add('border-slate-900', 'bg-slate-100/70');
-      }));
-      ['dragleave', 'drop'].forEach(evt => els.dropZone.addEventListener(evt, e => {
-        e.preventDefault();
-        els.dropZone.classList.remove('border-slate-900', 'bg-slate-100/70');
-      }));
-      els.dropZone.addEventListener('drop', e => { if (e.dataTransfer?.files) addFiles(e.dataTransfer.files); });
-      els.fileInput.addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
 
-      els.convertAllBtn.addEventListener('click', () => convertAllQueued(true));
-      els.clearQueueBtn.addEventListener('click', clearQueue);
-      els.messageClose.addEventListener('click', () => els.messageBox.classList.add('hidden'));
+      els.dropzone.addEventListener('dragover', e => {
+        e.preventDefault();
+        els.dropzone.classList.add('drag-over');
+      });
 
-      window.addEventListener('error', e => {
-        if (e.target && e.target.tagName === 'SCRIPT' && String(e.target.src || '').includes('heic2any')) {
-          showMessage('HEIC decoder script failed to load; JPEG/PNG/native images still work.', 'warn');
+      els.dropzone.addEventListener('dragleave', e => {
+        if (!els.dropzone.contains(e.relatedTarget)) {
+          els.dropzone.classList.remove('drag-over');
         }
-      }, true);
+      });
 
-      els.capHint.textContent = `JPG only · auto-fits under ${formatBytes(MAX_BYTES)}`;
-      renderQueue();
+      els.dropzone.addEventListener('drop', e => {
+        e.preventDefault();
+        els.dropzone.classList.remove('drag-over');
+        const files = Array.from(e.dataTransfer?.files || []);
+        addFiles(files);
+      });
+
+      els.photoList.addEventListener('click', e => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const id = Number(btn.dataset.id);
+        const action = btn.dataset.action;
+
+        if (action === 'remove') {
+          const idx = state.items.findIndex(i => i.id === id);
+          if (idx !== -1) {
+            safeRevoke(state.items[idx].outputUrl);
+            state.items.splice(idx, 1);
+            renderList();
+          }
+        } else if (action === 'retry') {
+          const item = state.items.find(i => i.id === id);
+          if (item) {
+            item.workBlob = null;
+            item.status = 'queued';
+            renderList();
+            processQueue();
+          }
+        } else if (action === 'crop') {
+          openCropModal(id);
+        }
+      });
+
+      els.clearAllBtn.addEventListener('click', () => {
+        closeCropModal();
+        state.items.forEach(item => safeRevoke(item.outputUrl));
+        state.items = [];
+        renderList();
+      });
+
+      window.addEventListener('pagehide', () => {
+        closeCropModal();
+        state.items.forEach(item => safeRevoke(item.outputUrl));
+      });
     })();
   </script>
 </body>
