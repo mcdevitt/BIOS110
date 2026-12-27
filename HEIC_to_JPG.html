@@ -36,14 +36,24 @@
     <section class="bg-white border border-slate-200 rounded-lg p-3.5 space-y-3">
       <div
         id="dropZone"
-        tabindex="0"
-        role="button"
-        aria-label="Drop HEIC or HEIF files here or click to select"
-        class="border-2 border-dashed border-slate-300 hover:border-slate-900 focus:border-slate-900 focus:outline-none rounded-lg py-6 px-4 text-center cursor-pointer transition bg-slate-50/70"
+        class="border-2 border-dashed border-slate-300 hover:border-slate-900 focus-within:border-slate-900 rounded-lg py-6 px-4 text-center transition bg-slate-50/70"
       >
-        <input id="fileInput" type="file" accept=".heic,.heif,image/heic,image/heif" multiple class="hidden" />
-        <p class="text-sm font-medium text-slate-800">Drop .heic / .heif files or <span class="underline">select files</span></p>
-        <p id="capHint" class="text-[11px] text-slate-500 mt-0.5 font-mono"></p>
+        <input
+          id="fileInput"
+          type="file"
+          accept="image/*,.heic,.heif,image/heic,image/heif"
+          multiple
+          class="sr-only"
+        />
+        <label
+          for="fileInput"
+          class="inline-flex flex-col items-center cursor-pointer select-none"
+        >
+          <span class="text-sm font-medium text-slate-800">
+            Drop photos or <span class="underline">select files</span>
+          </span>
+          <span id="capHint" class="text-[11px] text-slate-500 mt-0.5 font-mono"></span>
+        </label>
       </div>
 
       <div class="flex items-center justify-end gap-1.5 text-xs">
@@ -183,8 +193,15 @@
         return name.endsWith('.heic') || name.endsWith('.heif') || type.includes('heic') || type.includes('heif');
       }
 
+      function isSupportedImageFile(file) {
+        if (isHeicFile(file)) return true;
+        const type = (file.type || '').toLowerCase();
+        if (type.startsWith('image/')) return true;
+        return /\.(jpe?g|png|webp|gif|bmp)$/i.test(file.name || '');
+      }
+
       function buildOutputFilename(originalName) {
-        const stem = originalName.replace(/\.(heic|heif)$/i, '') || 'converted';
+        const stem = (originalName || 'converted').replace(/\.(heic|heif|jpe?g|png|webp|gif|bmp)$/i, '') || 'converted';
         return `${stem}.jpg`;
       }
 
@@ -195,14 +212,14 @@
         let skipped = 0;
 
         for (const file of incoming) {
-          if (!isHeicFile(file)) {
+          if (!isSupportedImageFile(file)) {
             skipped++;
             continue;
           }
           state.items.push({
             id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
             file,
-            name: file.name,
+            name: file.name || 'photo',
             size: file.size,
             status: 'queued',
             error: '',
@@ -210,12 +227,12 @@
             crop: null, // normalized { x, y, w, h } in 0..1
             outputBlob: null,
             outputSize: 0,
-            outputName: buildOutputFilename(file.name)
+            outputName: buildOutputFilename(file.name || 'photo')
           });
           added++;
         }
 
-        if (skipped) showMessage(`Skipped ${skipped} non-HEIC/HEIF file(s).`, 'warn');
+        if (skipped) showMessage(`Skipped ${skipped} unsupported file(s).`, 'warn');
         if (added) {
           renderQueue();
           convertAllQueued();
@@ -228,15 +245,102 @@
         renderQueue();
       }
 
-      async function decodeToBlob(file) {
-        if (typeof window.heic2any !== 'function') {
-          throw new Error('Decoder unavailable offline.');
-        }
-        const decoded = await window.heic2any({ blob: file, toType: OUTPUT_MIME, quality: 0.92 });
-        return Array.isArray(decoded) ? decoded[0] : decoded;
+      function loadImageElement(blob) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(blob);
+          const img = new Image();
+          img.onload = () => {
+            URL.revokeObjectURL(url);
+            resolve(img);
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error('Image element decode failed.'));
+          };
+          img.src = url;
+        });
       }
 
-      function encodeCanvasJpg(bitmap, sx, sy, sw, sh, width, height, quality) {
+      async function decodeToBlob(file) {
+        const shouldTryHeic = isHeicFile(file);
+
+        if (!shouldTryHeic) {
+          try {
+            const bmp = await createImageBitmap(file);
+            if (typeof bmp.close === 'function') bmp.close();
+            return file;
+          } catch {
+            try {
+              await loadImageElement(file);
+              return file;
+            } catch {
+              // Fall through to heic2any in case MIME/extension is misleading.
+            }
+          }
+        }
+
+        if (typeof window.heic2any === 'function') {
+          try {
+            const decoded = await window.heic2any({ blob: file, toType: OUTPUT_MIME, quality: 0.92 });
+            return Array.isArray(decoded) ? decoded[0] : decoded;
+          } catch (heicErr) {
+            // iOS 17/18+ or Safari may already expose HEIC as a natively decodable image.
+            try {
+              const bmp = await createImageBitmap(file);
+              if (typeof bmp.close === 'function') bmp.close();
+              return file;
+            } catch {
+              try {
+                await loadImageElement(file);
+                return file;
+              } catch {
+                throw new Error(heicErr?.message || 'HEIC decoder failed. Try saving from Photos as JPEG or check connection.');
+              }
+            }
+          }
+        }
+
+        // Offline / script-blocked fallback: try native browser decode before reporting unavailable.
+        try {
+          const bmp = await createImageBitmap(file);
+          if (typeof bmp.close === 'function') bmp.close();
+          return file;
+        } catch {
+          try {
+            await loadImageElement(file);
+            return file;
+          } catch {
+            throw new Error('HEIC decoder unavailable (script blocked or offline).');
+          }
+        }
+      }
+
+      async function loadDrawableSource(blob) {
+        if (typeof createImageBitmap === 'function') {
+          try {
+            const bitmap = await createImageBitmap(blob);
+            return {
+              source: bitmap,
+              width: bitmap.width,
+              height: bitmap.height,
+              cleanup: () => {
+                if (typeof bitmap.close === 'function') bitmap.close();
+              }
+            };
+          } catch {
+            // Fall back to HTMLImageElement.
+          }
+        }
+        const img = await loadImageElement(blob);
+        return {
+          source: img,
+          width: img.naturalWidth || img.width,
+          height: img.naturalHeight || img.height,
+          cleanup: () => {}
+        };
+      }
+
+      function encodeCanvasJpg(source, sx, sy, sw, sh, width, height, quality) {
         const canvas = document.createElement('canvas');
         canvas.width = width;
         canvas.height = height;
@@ -244,7 +348,7 @@
         if (!ctx) throw new Error('Canvas unavailable.');
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, width, height);
-        ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, width, height);
+        ctx.drawImage(source, sx, sy, sw, sh, 0, 0, width, height);
         return new Promise((resolve, reject) => {
           canvas.toBlob(
             blob => (blob ? resolve(blob) : reject(new Error('Encoding failed.'))),
@@ -263,13 +367,13 @@
       }
 
       async function encodeUnderMaxBytes(decodedBlob, crop, maxBytes) {
-        const bitmap = await createImageBitmap(decodedBlob);
+        const drawable = await loadDrawableSource(decodedBlob);
         try {
           const norm = crop ? clampCrop(crop) : { x: 0, y: 0, w: 1, h: 1 };
-          const sx = Math.round(norm.x * bitmap.width);
-          const sy = Math.round(norm.y * bitmap.height);
-          const sw = Math.max(1, Math.round(norm.w * bitmap.width));
-          const sh = Math.max(1, Math.round(norm.h * bitmap.height));
+          const sx = Math.round(norm.x * drawable.width);
+          const sy = Math.round(norm.y * drawable.height);
+          const sw = Math.max(1, Math.round(norm.w * drawable.width));
+          const sh = Math.max(1, Math.round(norm.h * drawable.height));
 
           const qualities = [0.92, 0.85, 0.78, 0.7, 0.62, 0.55];
           const scales = [1, 0.85, 0.7, 0.55, 0.4, 0.3];
@@ -281,7 +385,7 @@
             const h = Math.max(1, Math.round(sh * scale));
 
             for (const q of qualities) {
-              const blob = await encodeCanvasJpg(bitmap, sx, sy, sw, sh, w, h, q);
+              const blob = await encodeCanvasJpg(drawable.source, sx, sy, sw, sh, w, h, q);
               bestBlob = blob;
               if (blob.size <= maxBytes) return blob;
             }
@@ -289,7 +393,7 @@
 
           return bestBlob;
         } finally {
-          if (typeof bitmap.close === 'function') bitmap.close();
+          drawable.cleanup();
         }
       }
 
@@ -576,29 +680,15 @@
       els.dropZone.addEventListener('drop', e => { if (e.dataTransfer?.files) addFiles(e.dataTransfer.files); });
       els.fileInput.addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
 
-      function setFormat(mime) {
-        state.format = mime;
-        const isJpg = mime === 'image/jpeg';
-        els.fmtPngBtn.className = `px-2.5 py-1 rounded font-medium ${!isJpg ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'}`;
-        els.fmtJpgBtn.className = `px-2.5 py-1 rounded font-medium ${isJpg ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'}`;
-        els.qualityWrap.classList.toggle('hidden', !isJpg);
-        els.qualityWrap.classList.toggle('flex', isJpg);
-      }
-
-      els.fmtPngBtn.addEventListener('click', () => setFormat('image/png'));
-      els.fmtJpgBtn.addEventListener('click', () => setFormat('image/jpeg'));
-      els.qualityRange.addEventListener('input', e => {
-        state.quality = Number(e.target.value);
-        els.qualityValue.textContent = state.quality.toFixed(2);
-      });
-      els.maxDimInput.addEventListener('input', e => {
-        const val = parseInt(e.target.value, 10);
-        state.maxDimension = Number.isFinite(val) && val >= 256 ? val : null;
-      });
-
       els.convertAllBtn.addEventListener('click', () => convertAllQueued(true));
       els.clearQueueBtn.addEventListener('click', clearQueue);
       els.messageClose.addEventListener('click', () => els.messageBox.classList.add('hidden'));
+
+      window.addEventListener('error', e => {
+        if (e.target && e.target.tagName === 'SCRIPT' && String(e.target.src || '').includes('heic2any')) {
+          showMessage('HEIC decoder script failed to load; JPEG/PNG/native images still work.', 'warn');
+        }
+      }, true);
 
       els.capHint.textContent = `JPG only · auto-fits under ${formatBytes(MAX_BYTES)}`;
       renderQueue();
